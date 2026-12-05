@@ -1,0 +1,40 @@
+import type { Lang } from '$lib/db';
+import type { PostRepository } from './repository';
+import type { PostRecord } from './types';
+import type { CreatePostInput, UpdatePostInput } from './dto';
+
+export class PostService {
+	constructor(private readonly postRepository: PostRepository) {}
+
+	async listActivePosts(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
+		return this.postRepository.listActive(targetLanguage, categorySlug);
+	}
+
+	async getPostById(postId: string): Promise<PostRecord> {
+		const postRecord = await this.postRepository.findById(postId);
+		if (!postRecord) {
+			throw new Error(`Artikel dengan ID ${postId} tidak ditemukan.`);
+		}
+		return postRecord;
+	}
+
+	async getPostBySlug(slug: string, targetLanguage: Lang): Promise<PostRecord> {
+		const postRecord = await this.postRepository.findBySlug(slug, targetLanguage);
+		if (!postRecord) {
+			throw new Error(`Artikel dengan slug ${slug} (${targetLanguage}) tidak ditemukan.`);
+		}
+		return postRecord;
+	}
+
+	async createPost(input: CreatePostInput, actorId: string): Promise<PostRecord> {
+		return this.postRepository.create(input, actorId);
+	}
+
+	async updatePost(postId: string, input: UpdatePostInput, actorId: string): Promise<PostRecord> {
+		return this.postRepository.update(postId, input, actorId);
+	}
+
+	async deletePost(postId: string, actorId: string): Promise<void> {
+		return this.postRepository.softDelete(postId, actorId);
+	}
+}

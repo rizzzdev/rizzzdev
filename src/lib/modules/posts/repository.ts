@@ -1,0 +1,32 @@
+import type { Lang } from '$lib/db';
+import type { PostPort } from './port';
+import type { PostRecord } from './types';
+import type { CreatePostInput, UpdatePostInput } from './dto';
+
+export class PostRepository {
+	constructor(private readonly postAdapter: PostPort) {}
+
+	listActive(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
+		return this.postAdapter.listActive(targetLanguage, categorySlug);
+	}
+
+	findById(postId: string): Promise<PostRecord | null> {
+		return this.postAdapter.findById(postId);
+	}
+
+	findBySlug(slug: string, targetLanguage: Lang): Promise<PostRecord | null> {
+		return this.postAdapter.findBySlug(slug, targetLanguage);
+	}
+
+	create(input: CreatePostInput, actorId: string): Promise<PostRecord> {
+		return this.postAdapter.create(input, actorId);
+	}
+
+	update(postId: string, input: UpdatePostInput, actorId: string): Promise<PostRecord> {
+		return this.postAdapter.update(postId, input, actorId);
+	}
+
+	softDelete(postId: string, actorId: string): Promise<void> {
+		return this.postAdapter.softDelete(postId, actorId);
+	}
+}

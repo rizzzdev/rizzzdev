@@ -1,0 +1,85 @@
+name: Production CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Code Quality & Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun Runtime
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: bun x prisma generate
+
+      - name: Type Check & Svelte Diagnostics
+        run: bun x svelte-check --tsconfig ./tsconfig.json && bun x tsc --noEmit
+
+      - name: Security Package Audit
+        run: bun pm audit
+
+      - name: Meaningful Naming Audit
+        run: bun run check:status 4
+
+  deploy:
+    name: Deploy to Production VPS
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Execute Deployment via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script_stop: true
+          script: |
+            set -e
+            echo "🚀 Starting Production Deployment for rizzzdev..."
+            cd /opt/rizzzdev || cd ~/rizzzdev
+
+            echo "📥 Pulling latest commits from main..."
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "🐳 Building Docker Container (Bun 1.4+ Runtime)..."
+            docker compose build app
+
+            echo "🗄️ Running Prisma Database Migrations inside Container..."
+            docker compose run --rm app bun x prisma migrate deploy
+
+            echo "🔄 Upgrading Service with Graceful Recreation..."
+            docker compose up -d app
+
+            echo "🩺 Verifying Container Healthcheck..."
+            sleep 5
+            for attempt in {1..6}; do
+              if curl -f -s http://localhost:3001/api/health | grep -q '"status":"healthy"'; then
+                echo "✅ Healthcheck passed! Service is healthy and database latency is verified."
+                exit 0
+              fi
+              echo "⏳ Waiting for healthcheck to become healthy (attempt $attempt/6)..."
+              sleep 5
+            done
+
+            echo "❌ Healthcheck failed within 30 seconds!"
+            docker compose logs --tail 50 app
+            exit 1

@@ -1,0 +1,105 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /Helvetica 7 0 R /Helvetica-Bold 8 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 3523 >>
+stream
+BT /Helvetica-Bold 20 Tf 50 742 Td (RIZZZ.DEV) Tj ET
+BT /Helvetica-Bold 12 Tf 50 716 Td (Fullstack Web Developer) Tj ET
+BT /Helvetica 10 Tf 50 698 Td (Problem-solving web development) Tj ET
+BT /Helvetica 10 Tf 50 682 Td (Semarang, Indonesia | rizzzzzdev@gmail.com | github.com/rizzzdev | linkedin.com/in/rizzzdev |) Tj ET
+BT /Helvetica 10 Tf 50 666 Td (instagram.com/rizzzdev | rizzz.dev) Tj ET
+BT /Helvetica-Bold 11 Tf 50 636 Td (SUMMARY) Tj ET
+BT /Helvetica 10 Tf 50 619 Td (Hi, I'm rizzz.dev — a web developer who builds custom applications that start with your business) Tj ET
+BT /Helvetica 10 Tf 50 603 Td (problem and end with a measurable result. For 2+ years I've built custom websites and web) Tj ET
+BT /Helvetica 10 Tf 50 587 Td (applications that solve real problems. Each project is measured by the friction it removes and) Tj ET
+BT /Helvetica 10 Tf 50 571 Td (the outcomes it delivers.) Tj ET
+BT /Helvetica-Bold 11 Tf 50 541 Td (CORE SKILLS) Tj ET
+BT /Helvetica 10 Tf 50 524 Td (Languages: TypeScript, Node.js, Go) Tj ET
+BT /Helvetica 10 Tf 50 508 Td (Frontend: Next.js, React, Tailwind CSS, Framer Motion, Storybook, D3) Tj ET
+BT /Helvetica 10 Tf 50 492 Td (Backend & Data: PostgreSQL, Prisma, Redis, GraphQL, WebSocket, Kafka) Tj ET
+BT /Helvetica 10 Tf 50 476 Td (Cloud & DevOps: Vercel, AWS, Cloudflare, Terraform, Grafana, Docker) Tj ET
+BT /Helvetica 10 Tf 50 460 Td (Payments & CMS: Stripe, Sanity) Tj ET
+BT /Helvetica-Bold 11 Tf 50 430 Td (SELECTED PROJECTS \(2024 — 2025\)) Tj ET
+BT /Helvetica-Bold 10 Tf 50 413 Td (Aurora Commerce | fullstack | 2025) Tj ET
+BT /Helvetica 10 Tf 50 397 Td (Sub-second checkout and Stripe billing that remove sales friction — an admin suite powering 120k) Tj ET
+BT /Helvetica 10 Tf 50 381 Td (monthly orders.) Tj ET
+BT /Helvetica 10 Tf 50 365 Td (Key results: 0.8s Average checkout time; 120k Monthly orders handled; 99.9% Uptime during peak) Tj ET
+BT /Helvetica 10 Tf 50 349 Td (sales) Tj ET
+BT /Helvetica 10 Tf 50 333 Td (Impact: I rebuilt the storefront and checkout on a headless stack, automated billing and refunds) Tj ET
+BT /Helvetica 10 Tf 50 317 Td (with Stripe, and gave the operations team an admin suite that handles the entire order) Tj ET
+BT /Helvetica 10 Tf 50 301 Td (lifecycle.) Tj ET
+BT /Helvetica 10 Tf 50 285 Td (Tech: Next.js, React, Stripe, PostgreSQL, Redis, Vercel) Tj ET
+BT /Helvetica-Bold 10 Tf 50 255 Td (Kinetic Dashboard | frontend | 2025) Tj ET
+BT /Helvetica 10 Tf 50 239 Td (Real-time analytics console rendering 10k data points per second at a locked 60fps, fully) Tj ET
+BT /Helvetica 10 Tf 50 223 Td (keyboard-navigable.) Tj ET
+BT /Helvetica 10 Tf 50 207 Td (Key results: 60fps Locked frame rate under load; 10k/s Data points rendered live; 100) Tj ET
+BT /Helvetica 10 Tf 50 191 Td (Accessibility score) Tj ET
+BT /Helvetica 10 Tf 50 175 Td (Impact: The result is a real-time dashboard that streams 10k data points per second at a locked) Tj ET
+BT /Helvetica 10 Tf 50 159 Td (60fps, built to be fully keyboard-navigable and screen-reader friendly.) Tj ET
+BT /Helvetica 10 Tf 50 143 Td (Tech: React, TypeScript, D3, WebSocket, Tailwind CSS) Tj ET
+BT /Helvetica-Bold 10 Tf 50 113 Td (Monolith CMS | fullstack | 2024) Tj ET
+BT /Helvetica 10 Tf 50 97 Td (Headless content system with versioned editing, GraphQL API and edge rendering — powering 300+) Tj ET
+BT /Helvetica 10 Tf 50 81 Td (editorial sites.) Tj ET
+BT /Helvetica 10 Tf 50 65 Td (Key results: 300+ Sites powered by one CMS; Minutes From draft to global publication; 0) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /Helvetica 7 0 R /Helvetica-Bold 8 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 2032 >>
+stream
+BT /Helvetica 10 Tf 50 742 Td (Developers needed per article) Tj ET
+BT /Helvetica 10 Tf 50 726 Td (Impact: Monolith gives editors versioned, collaborative editing with a GraphQL API and edge) Tj ET
+BT /Helvetica 10 Tf 50 710 Td (rendering — so a writer can publish in minutes, globally, without touching code.) Tj ET
+BT /Helvetica 10 Tf 50 694 Td (Tech: Next.js, GraphQL, PostgreSQL, Redis, AWS) Tj ET
+BT /Helvetica-Bold 10 Tf 50 664 Td (Edge CDN Gateway | architecture | 2024) Tj ET
+BT /Helvetica 10 Tf 50 648 Td (Multi-region caching layer cutting p95 latency by 68% across 4 continents — zero-downtime) Tj ET
+BT /Helvetica 10 Tf 50 632 Td (migrations included.) Tj ET
+BT /Helvetica 10 Tf 50 616 Td (Key results: −68% p95 latency across regions; 4 Continents served from the edge; 0 Minutes of) Tj ET
+BT /Helvetica 10 Tf 50 600 Td (downtime) Tj ET
+BT /Helvetica 10 Tf 50 584 Td (Impact: I designed and shipped a multi-region edge gateway with smart caching and origin) Tj ET
+BT /Helvetica 10 Tf 50 568 Td (failover, migrating traffic in phases with zero downtime.) Tj ET
+BT /Helvetica 10 Tf 50 552 Td (Tech: Cloudflare, AWS, Terraform, Grafana, Go) Tj ET
+BT /Helvetica-Bold 11 Tf 50 522 Td (SERVICES) Tj ET
+BT /Helvetica 10 Tf 50 505 Td (Custom Web Applications: Web platforms engineered around your operations — from database to edge) Tj ET
+BT /Helvetica 10 Tf 50 489 Td (deployment.) Tj ET
+BT /Helvetica 10 Tf 50 473 Td (Frontend Engineering: Interfaces that remove friction between your users and what they came to) Tj ET
+BT /Helvetica 10 Tf 50 457 Td (do.) Tj ET
+BT /Helvetica 10 Tf 50 441 Td (Performance & Architecture: Audits, rewrites and cloud infrastructure that push Core Web Vitals) Tj ET
+BT /Helvetica 10 Tf 50 425 Td (past 95.) Tj ET
+BT /Helvetica-Bold 11 Tf 50 395 Td (LANGUAGES) Tj ET
+BT /Helvetica 10 Tf 50 378 Td (English — Professional proficiency · Bahasa Indonesia — Native) Tj ET
+BT /Helvetica 10 Tf 50 348 Td (Generated from the rizzz.dev portfolio — rizzz.dev · Updated Aug 15, 2026) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+8 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000276 00000 n 
+0000003850 00000 n 
+0000004005 00000 n 
+0000006088 00000 n 
+0000006158 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+6233
+%%EOF

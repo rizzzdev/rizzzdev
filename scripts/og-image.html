@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>og-image</title>
+		<style>
+			@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			html,
+			body {
+				width: 1200px;
+				height: 630px;
+			}
+
+			body {
+				position: relative;
+				background: #000000;
+				color: #ffffff;
+				font-family:
+					'Inter',
+					system-ui,
+					-apple-system,
+					sans-serif;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				overflow: hidden;
+			}
+
+			.frame {
+				position: absolute;
+				inset: 40px;
+				border: 1px solid rgba(255, 255, 255, 0.25);
+				pointer-events: none;
+			}
+
+			.content {
+				text-align: center;
+				z-index: 1;
+			}
+
+			.eyebrow {
+				font-family: 'JetBrains Mono', ui-monospace, monospace;
+				font-size: 14px;
+				font-weight: 600;
+				letter-spacing: 0.32em;
+				text-transform: uppercase;
+				color: #a1a1aa;
+			}
+
+			.title {
+				margin-top: 24px;
+				font-family: 'Fraunces', 'Times New Roman', Georgia, serif;
+				font-size: 104px;
+				font-weight: 400;
+				letter-spacing: -0.02em;
+				line-height: 1;
+			}
+
+			.rule {
+				width: 96px;
+				height: 1px;
+				background: #ffffff;
+				margin: 32px auto 0;
+			}
+
+			.sub {
+				margin-top: 32px;
+				font-size: 20px;
+				font-weight: 400;
+				color: #d4d4d8;
+			}
+
+			.foot {
+				position: absolute;
+				left: 40px;
+				bottom: 28px;
+				font-family: 'JetBrains Mono', ui-monospace, monospace;
+				font-size: 12px;
+				letter-spacing: 0.2em;
+				text-transform: uppercase;
+				color: #52525b;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="frame" aria-hidden="true"></div>
+		<div class="content">
+			<div class="eyebrow">Problem-Solving Web Development</div>
+			<div class="title">rizzz.dev</div>
+			<div class="rule" aria-hidden="true"></div>
+			<div class="sub">Websites engineered to solve problems.</div>
+		</div>
+		<div class="foot" aria-hidden="true">Monochrome Luxury</div>
+	</body>
+</html>

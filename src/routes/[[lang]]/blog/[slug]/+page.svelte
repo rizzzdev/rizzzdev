@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { error } from '@sveltejs/kit';
+	import { DetailPage, JsonLd } from '$lib/components';
+	import { content, langHref } from '$lib/features/cms';
+	import { thumbnailSrc } from '$lib/features/api';
+	import { jsonLdString, toIsoDate } from '$lib/data';
+
+	let { params } = $props();
+
+	const post = content.posts.find((postItem) => postItem.slug === params.slug);
+	if (!post) error(404, 'Article not found');
+
+	const published = $derived(toIsoDate(post.date));
+	// Gambar artikel: thumbnail API bila ada (URL absolut), else OG default.
+	const articleImage = $derived(
+		post.thumbnail ? thumbnailSrc(post.thumbnail) : `${content.site.domain}/og-image.jpg`
+	);
+	const articleJsonLd = $derived(
+		jsonLdString({
+			'@context': 'https://schema.org',
+			'@type': 'Article',
+			headline: post.title,
+			description: post.excerpt,
+			datePublished: published || undefined,
+			dateModified: published || undefined,
+			author: { '@type': 'Person', name: content.site.name, url: content.site.domain },
+			publisher: { '@type': 'Person', name: content.site.name },
+			mainEntityOfPage: `${content.site.domain}${langHref(`/blog/${post.slug}`)}`,
+			image: articleImage
+		})
+	);
+	const faqJsonLd = $derived(
+		post.faq?.length
+			? jsonLdString({
+					'@context': 'https://schema.org',
+					'@type': 'FAQPage',
+					mainEntity: post.faq.map((faqItem) => ({
+						'@type': 'Question',
+						name: faqItem.q,
+						acceptedAnswer: { '@type': 'Answer', text: faqItem.a }
+					}))
+				})
+			: ''
+	);
+</script>
+
+<svelte:head>
+	<title>{post.title} — {content.site.name}</title>
+	<meta name="description" content={post.excerpt} />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content={`${post.title} — ${content.site.name}`} />
+	<meta property="og:description" content={post.excerpt} />
+	<JsonLd data={articleJsonLd} />
+	{#if faqJsonLd}<JsonLd data={faqJsonLd} />{/if}
+</svelte:head>
+
+<DetailPage item={post} />

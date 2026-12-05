@@ -1,0 +1,60 @@
+# ============================================================================
+# rizzzdev — Docker Compose (Single App, Bun 1.4+ Runtime)
+# Hardened non-root, Traefik routing, external DB & Redis connections
+# ============================================================================
+
+services:
+  app:
+    image: rizzzdev/portfolio:1.0.0
+    container_name: rizzzdev_app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - HOST=0.0.0.0
+      - PORT=3001
+      - TZ=Asia/Jakarta
+      - DATABASE_URL=${DOCKER_DATABASE_URL:-${DATABASE_URL}}
+      - REDIS_URL=${DOCKER_REDIS_URL:-${REDIS_URL}}
+      - UPLOAD_DIR=/app/uploads
+    volumes:
+      - uploads_data:/app/uploads
+    deploy:
+      resources:
+        limits:
+          memory: 450M
+    mem_limit: 450m
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+    stop_grace_period: 30s
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3001/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=proxy'
+      - 'traefik.http.routers.portfolio.rule=Host(`rizzz.dev`)'
+      - 'traefik.http.routers.portfolio.entrypoints=websecure'
+      - 'traefik.http.routers.portfolio.tls.certresolver=myresolver'
+      - 'traefik.http.routers.portfolio.priority=1'
+      - 'traefik.http.services.portfolio.loadbalancer.server.port=3001'
+    networks:
+      - proxy
+      - backend
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+
+volumes:
+  uploads_data:
+    name: rizzzdev_uploads_volume
+
+networks:
+  proxy:
+    external: true
+  backend:
+    external: true

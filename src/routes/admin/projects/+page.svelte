@@ -1,0 +1,712 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import type { ActionData, PageData } from './$types';
+	import type { ProjectRecord } from '$lib/modules/projects';
+	import { DataTable } from '$lib/components/organisms';
+	import { CustomSelect, ImageUploadInput, PaginationControl, StringListInput, ValueLabelListInput, type ValueLabelItem } from '$lib/components/molecules';
+	import {
+		Badge,
+		Button,
+		FormField,
+		Icon,
+		Input,
+		Spinner,
+		Textarea
+	} from '$lib/components/atoms';
+	import { formatToWIB } from '$lib/modules/shared';
+
+	interface PageProperties {
+		data: PageData;
+		form: ActionData;
+	}
+
+	let { data, form }: PageProperties = $props();
+
+	let showCreateModal = $state(false);
+	let selectedEditProject = $state<ProjectRecord | null>(null);
+	let isSubmitting = $state(false);
+
+	// Create form reactive state
+	let createLanguage = $state('EN');
+	let createCategory = $state('');
+	let createSelectedStacks = $state<string[]>([]);
+	let createThumbnailUrl = $state('');
+	let createSolution = $state<string[]>([]);
+	let createKpis = $state<ValueLabelItem[]>([]);
+
+	// Edit form reactive state
+	let editCategory = $state('');
+	let editSelectedStacks = $state<string[]>([]);
+	let editThumbnailUrl = $state('');
+	let editSolution = $state<string[]>([]);
+	let editKpis = $state<ValueLabelItem[]>([]);
+
+	let currentPage = $state(1);
+	const pageSize = 8;
+	const totalPages = $derived(Math.max(1, Math.ceil(data.projects.length / pageSize)));
+	const paginatedProjects = $derived(
+		data.projects.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+	);
+
+	const languageOptions = [
+		{ value: 'EN', label: 'English (EN)' },
+		{ value: 'ID', label: 'Indonesia (ID)' }
+	];
+
+	const categoryOptions = $derived(
+		data.categories.map((categoryItem) => ({
+			value: categoryItem.slug,
+			label: categoryItem.name
+		}))
+	);
+
+	const techStackOptions = $derived(
+		data.techStacks.map((techItem) => ({
+			value: techItem.slug,
+			label: techItem.name,
+			badge: techItem.role || undefined
+		}))
+	);
+
+	function openCreateModal(): void {
+		createLanguage = 'EN';
+		createCategory = data.categories[0]?.slug ?? '';
+		createSelectedStacks = [];
+		createThumbnailUrl = '';
+		createSolution = [];
+		createKpis = [];
+		showCreateModal = true;
+	}
+
+	function closeCreateModal(): void {
+		showCreateModal = false;
+	}
+
+	function openEditModal(projectRecord: ProjectRecord): void {
+		selectedEditProject = projectRecord;
+		editCategory = projectRecord.category || '';
+		editSelectedStacks = projectRecord.stack ? [...projectRecord.stack] : [];
+		editThumbnailUrl = projectRecord.thumbnailUrl || '';
+		editSolution = projectRecord.solution ? [...projectRecord.solution] : [];
+		editKpis = projectRecord.kpis && projectRecord.kpis.length > 0
+			? projectRecord.kpis.map((item) => ({
+					value: typeof item === 'object' && item ? (item.value || '') : '',
+					label: typeof item === 'object' && item ? (item.label || '') : String(item)
+				}))
+			: [];
+	}
+
+	function closeEditModal(): void {
+		selectedEditProject = null;
+	}
+</script>
+
+<svelte:head>
+	<title>Projects CMS — rizzzdev</title>
+</svelte:head>
+
+<div class="flex flex-col gap-6 p-6">
+	<!-- Page Header in Content Container -->
+	<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+		<div>
+			<h1 class="text-2xl font-bold tracking-tight text-ink">Proyek (Work Portfolio)</h1>
+			<p class="mt-1 text-xs text-ink-mute">
+				Kelola daftar portofolio karya nyata dan status Selected Work (beranda/CV). Otomatis dibuat dalam 2 bahasa.
+			</p>
+		</div>
+		<Button variant="solid" onclick={openCreateModal} class="h-9 px-4 text-xs font-semibold">
+			<Icon name="add" size={16} class="mr-1.5" />
+			<span>Tambah Proyek</span>
+		</Button>
+	</div>
+
+	<!-- Filter Language & Category Tabs -->
+	<div class="border-line/60 flex flex-wrap items-center justify-between gap-4 border-b pb-3">
+		<div class="flex items-center gap-2">
+			<span class="text-xs font-medium text-ink-mute">Bahasa:</span>
+			<a
+				href={resolve('/admin/projects')}
+				class="px-3 py-1 text-xs font-medium transition-colors {data.currentLanguage === 'ALL'
+					? 'bg-ink font-semibold text-base'
+					: 'text-ink-mute hover:bg-surface-2 hover:text-ink'}"
+			>
+				Semua ({data.languageCounts.total})
+			</a>
+			<a
+				href={resolve('/admin/projects?lang=EN')}
+				class="px-3 py-1 text-xs font-medium transition-colors {data.currentLanguage === 'EN'
+					? 'bg-ink font-semibold text-base'
+					: 'text-ink-mute hover:bg-surface-2 hover:text-ink'}"
+			>
+				English (EN) ({data.languageCounts.en})
+			</a>
+			<a
+				href={resolve('/admin/projects?lang=ID')}
+				class="px-3 py-1 text-xs font-medium transition-colors {data.currentLanguage === 'ID'
+					? 'bg-ink font-semibold text-base'
+					: 'text-ink-mute hover:bg-surface-2 hover:text-ink'}"
+			>
+				Indonesia (ID) ({data.languageCounts.id})
+			</a>
+		</div>
+
+		{#if data.categories.length > 0}
+			<div class="flex items-center gap-2">
+				<span class="text-xs font-medium text-ink-mute">Kategori:</span>
+				<a
+					href={resolve('/admin/projects')}
+					class="px-2.5 py-1 text-xs transition-colors {data.currentCategory === 'ALL'
+						? 'bg-surface-2 font-semibold text-ink'
+						: 'text-ink-mute hover:text-ink'}"
+				>
+					Semua ({data.categoryCounts.all})
+				</a>
+				{#each data.categories as categoryItem (categoryItem.slug)}
+					<a
+						href={resolve(`/admin/projects?category=${categoryItem.slug}`)}
+						class="px-2.5 py-1 text-xs transition-colors {data.currentCategory === categoryItem.slug
+							? 'bg-surface-2 font-semibold text-ink'
+							: 'text-ink-mute hover:text-ink'}"
+					>
+						{categoryItem.name} ({data.categoryCounts[categoryItem.slug] ?? 0})
+					</a>
+				{/each}
+			</div>
+		{/if}
+	</div>
+
+	<!-- Feedback Alert -->
+	{#if form?.errorMessage}
+		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
+			✕ {form.errorMessage}
+		</div>
+	{:else if form?.successMessage}
+		<div class="border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-400">
+			✓ {form.successMessage}
+		</div>
+	{/if}
+
+	<!-- Projects Data Table with Smart Pagination -->
+	<DataTable
+		items={paginatedProjects}
+		emptyTitle="Belum Ada Proyek"
+		emptyDescription="Belum ada karya proyek portofolio yang tersimpan."
+		emptyIcon="work"
+	>
+		{#snippet header()}
+			<tr>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Tahun</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Judul &amp; Kategori</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Selected</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Diperbarui</th>
+				<th class="px-4 py-3 text-right text-xs font-semibold uppercase text-ink-mute">Aksi</th>
+			</tr>
+		{/snippet}
+
+		{#snippet row(projectRecord)}
+			<tr class="transition-colors hover:bg-surface-2/50">
+				<td class="px-4 py-3">
+					<Badge variant="outline" class="font-mono text-[10px] uppercase">
+						{projectRecord.lang}
+					</Badge>
+				</td>
+				<td class="px-4 py-3 font-mono text-xs text-ink-mute">{projectRecord.year || '—'}</td>
+				<td class="px-4 py-3">
+					<div class="flex flex-col">
+						<div class="flex items-center gap-2">
+							<span class="font-semibold text-ink">{projectRecord.title}</span>
+							{#if projectRecord.category}
+								<span
+									class="border border-line-soft bg-surface-2 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-ink-mute"
+								>
+									{projectRecord.category}
+								</span>
+							{/if}
+						</div>
+						<span class="max-w-md truncate text-xs text-ink-mute">
+							{projectRecord.summary}
+						</span>
+					</div>
+				</td>
+				<td class="px-4 py-3 font-mono text-xs text-ink-mute">/{projectRecord.slug}</td>
+				<td class="px-4 py-3">
+					<form
+						method="POST"
+						action="?/toggleSelected"
+						use:enhance={() => {
+							isSubmitting = true;
+							return async ({ update }) => {
+								await update();
+								isSubmitting = false;
+							};
+						}}
+					>
+						<input type="hidden" name="projectId" value={projectRecord.id} />
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							class="cursor-pointer transition-transform hover:scale-105"
+							title="Klik untuk mengubah status Selected Work di beranda/CV"
+						>
+							{#if projectRecord.selected}
+								<Badge
+									variant="solid"
+									class="bg-amber-500/20 font-bold text-amber-300 hover:bg-amber-500/30"
+								>
+									Selected ★
+								</Badge>
+							{:else}
+								<Badge variant="outline" class="text-ink-mute hover:text-ink">
+									Standard
+								</Badge>
+							{/if}
+						</button>
+					</form>
+				</td>
+				<td class="px-4 py-3 font-mono text-xs text-ink-mute">
+					{formatToWIB(projectRecord.updatedAt)}
+				</td>
+				<td class="px-4 py-3 text-right">
+					<div class="flex items-center justify-end gap-1">
+						<!-- Tombol Update / Edit Data -->
+						<Button
+							type="button"
+							variant="ghost"
+							onclick={() => openEditModal(projectRecord)}
+							ariaLabel="Ubah proyek"
+							class="h-7 px-2 text-xs text-ink-mute hover:text-ink"
+						>
+							<Icon name="edit" size={16} />
+						</Button>
+
+						<!-- Tombol Hapus Data -->
+						<form
+							method="POST"
+							action="?/delete"
+							use:enhance={() => {
+								isSubmitting = true;
+								return async ({ update }) => {
+									await update();
+									isSubmitting = false;
+								};
+							}}
+							class="inline-block"
+						>
+							<input type="hidden" name="projectId" value={projectRecord.id} />
+							<Button
+								type="submit"
+								variant="ghost"
+								disabled={isSubmitting}
+								ariaLabel="Hapus proyek"
+								class="h-7 px-2 text-xs text-ink-mute hover:text-red-400"
+							>
+								<Icon name="delete" size={16} />
+							</Button>
+						</form>
+					</div>
+				</td>
+			</tr>
+		{/snippet}
+
+		{#snippet pagination()}
+			<PaginationControl
+				{currentPage}
+				{totalPages}
+				totalItems={data.projects.length}
+				{pageSize}
+				onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+			/>
+		{/snippet}
+	</DataTable>
+</div>
+
+<!-- Modal Dialog Create Project (Scrollable on small screens) -->
+{#if showCreateModal}
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
+		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
+			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+				<div>
+					<h3 class="text-lg font-bold text-ink">Tambah Proyek Baru</h3>
+					<p class="mt-0.5 text-xs text-ink-mute">
+						Buat proyek baru. Otomatis dibuatkan draf dalam 2 bahasa (EN &amp; ID) sekaligus.
+					</p>
+				</div>
+				<button
+					type="button"
+					onclick={closeCreateModal}
+					class="p-1 text-ink-mute transition-colors hover:text-ink"
+					aria-label="Tutup dialog"
+				>
+					<Icon name="close" size={18} />
+				</button>
+			</div>
+
+			<form
+				method="POST"
+				action="?/create"
+				use:enhance={() => {
+					isSubmitting = true;
+					return async ({ update }) => {
+						await update();
+						isSubmitting = false;
+						showCreateModal = false;
+					};
+				}}
+				class="flex flex-1 flex-col overflow-hidden"
+			>
+				<div class="flex-1 overflow-y-auto p-6 space-y-4">
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div class="flex flex-col gap-1.5">
+							<label for="create_project_lang" class="text-xs font-semibold text-ink">Bahasa Utama</label>
+							<CustomSelect
+								id="create_project_lang"
+								name="lang"
+								bind:value={createLanguage}
+								options={languageOptions}
+								searchable={false}
+							/>
+						</div>
+
+						<div class="flex flex-col gap-1.5">
+							<label for="create_project_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<CustomSelect
+								id="create_project_category"
+								name="category"
+								bind:value={createCategory}
+								options={categoryOptions}
+								searchable={true}
+								placeholder="Pilih kategori proyek..."
+							/>
+						</div>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="year" label="Tahun Pembuatan" name="year">
+							<Input id="year" name="year" placeholder="2026" value="2026" />
+						</FormField>
+
+						<FormField id="sortOrder" label="Urutan Tampil (Sort Order)" name="sortOrder">
+							<Input id="sortOrder" name="sortOrder" type="number" placeholder="1" value={1} />
+						</FormField>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="title" label="Judul Proyek" name="title" required>
+							<Input id="title" name="title" placeholder="Contoh: Aurora Commerce" required />
+						</FormField>
+
+						<FormField id="slug" label="Slug URL" name="slug" required>
+							<Input id="slug" name="slug" placeholder="aurora-commerce" required />
+						</FormField>
+					</div>
+
+					<FormField id="summary" label="Ringkasan Singkat (Summary)" name="summary">
+						<Textarea
+							id="summary"
+							name="summary"
+							rows={2}
+							placeholder="Penjelasan gambaran umum proyek dalam 1-2 kalimat..."
+						/>
+					</FormField>
+
+					<!-- Image / Thumbnail with Instant Upload & Live Preview -->
+					<ImageUploadInput
+						id="thumbnailUrl"
+						name="thumbnailUrl"
+						bind:value={createThumbnailUrl}
+						label="Thumbnail / Cover Proyek"
+						placeholder="https://... atau klik Upload"
+					/>
+
+					<!-- Multi-Select Tech Stacks Dropdown -->
+					<div class="flex flex-col gap-1.5">
+						<label for="create_project_stack" class="text-xs font-semibold text-ink">
+							Teknologi yang Digunakan (Tech Stacks)
+						</label>
+						<CustomSelect
+							id="create_project_stack"
+							name="stack"
+							bind:value={createSelectedStacks}
+							options={techStackOptions}
+							multiple={true}
+							searchable={true}
+							placeholder="Pilih teknologi yang digunakan..."
+						/>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="demoUrl" label="URL Demo Publik (Opsional)" name="demoUrl">
+							<Input id="demoUrl" name="demoUrl" placeholder="https://demo.example.com" />
+						</FormField>
+
+						<FormField id="githubUrl" label="URL GitHub Repository (Opsional)" name="githubUrl">
+							<Input id="githubUrl" name="githubUrl" placeholder="https://github.com/..." />
+						</FormField>
+					</div>
+
+					<!-- Problem Statement -->
+					<FormField id="problem" label="Tantangan / Latar Belakang Masalah (Problem)" name="problem">
+						<Textarea
+							id="problem"
+							name="problem"
+							rows={2}
+							placeholder="Apa tantangan utama yang dihadapi sebelum proyek ini dibangun..."
+						/>
+					</FormField>
+
+					<!-- Solution Steps (Daftar Opsi Dinamis: Tambah, Ubah, Hapus) -->
+					<StringListInput
+						name="solution"
+						label="Solusi Teknis &amp; Arsitektur"
+						bind:items={createSolution}
+						placeholder="Contoh: Implementasi Clean Architecture, Redis Caching..."
+						addButtonLabel="Tambah Poin Solusi"
+					/>
+
+					<!-- KPIs / Impact Metrics (Pasangan Nilai & Keterangan) -->
+					<ValueLabelListInput
+						name="kpis"
+						label="Hasil / Dampak Metrik (KPIs)"
+						bind:items={createKpis}
+						valuePlaceholder="0,8 dtk, 99.9%..."
+						labelPlaceholder="Rata-rata waktu checkout, Uptime..."
+						addButtonLabel="Tambah Metrik KPI"
+					/>
+
+					<!-- Selected Work Checkbox -->
+					<div class="flex items-center gap-2 border border-line-soft bg-surface-2/40 p-3">
+						<input
+							id="selected"
+							name="selected"
+							type="checkbox"
+							value="true"
+							class="size-4 border-line bg-surface-2 text-ink"
+						/>
+						<label for="selected" class="text-xs text-ink cursor-pointer">
+							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
+						</label>
+					</div>
+				</div>
+
+				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+					<Button type="button" variant="outline" onclick={closeCreateModal}>Batal</Button>
+					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
+						{#if isSubmitting}
+							<Spinner size={14} class="mr-1.5" />
+							<span>Menyimpan...</span>
+						{:else}
+							<Icon name="check" size={16} class="mr-1.5" />
+							<span>Simpan (2 Bahasa Sekaligus)</span>
+						{/if}
+					</Button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
+
+<!-- Modal Dialog Edit Project (Scrollable on small screens) -->
+{#if selectedEditProject}
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
+		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
+			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+				<div>
+					<h3 class="text-lg font-bold text-ink">Edit Proyek</h3>
+					<p class="mt-0.5 text-xs text-ink-mute">
+						Perbarui rincian proyek ({selectedEditProject.lang}) — {selectedEditProject.title}.
+					</p>
+				</div>
+				<button
+					type="button"
+					onclick={closeEditModal}
+					class="p-1 text-ink-mute transition-colors hover:text-ink"
+					aria-label="Tutup dialog"
+				>
+					<Icon name="close" size={18} />
+				</button>
+			</div>
+
+			<form
+				method="POST"
+				action="?/update"
+				use:enhance={() => {
+					isSubmitting = true;
+					return async ({ update }) => {
+						await update();
+						isSubmitting = false;
+						selectedEditProject = null;
+					};
+				}}
+				class="flex flex-1 flex-col overflow-hidden"
+			>
+				<input type="hidden" name="projectId" value={selectedEditProject.id} />
+
+				<div class="flex-1 overflow-y-auto p-6 space-y-4">
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="edit_lang" label="Bahasa" name="lang">
+							<Input id="edit_lang" name="lang" value={selectedEditProject.lang} disabled />
+						</FormField>
+
+						<div class="flex flex-col gap-1.5">
+							<label for="edit_project_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<CustomSelect
+								id="edit_project_category"
+								name="category"
+								bind:value={editCategory}
+								options={categoryOptions}
+								searchable={true}
+								placeholder="Pilih kategori proyek..."
+							/>
+						</div>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="edit_year" label="Tahun Pembuatan" name="year">
+							<Input id="edit_year" name="year" value={selectedEditProject.year} />
+						</FormField>
+
+						<FormField id="edit_sortOrder" label="Urutan Tampil (Sort Order)" name="sortOrder">
+							<Input
+								id="edit_sortOrder"
+								name="sortOrder"
+								type="number"
+								value={selectedEditProject.sortOrder}
+							/>
+						</FormField>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="edit_title" label="Judul Proyek" name="title" required>
+							<Input
+								id="edit_title"
+								name="title"
+								value={selectedEditProject.title}
+								required
+							/>
+						</FormField>
+
+						<FormField id="edit_slug" label="Slug URL" name="slug" required>
+							<Input
+								id="edit_slug"
+								name="slug"
+								value={selectedEditProject.slug}
+								required
+							/>
+						</FormField>
+					</div>
+
+					<FormField id="edit_summary" label="Ringkasan Singkat (Summary)" name="summary">
+						<Textarea
+							id="edit_summary"
+							name="summary"
+							rows={2}
+							value={selectedEditProject.summary}
+						/>
+					</FormField>
+
+					<!-- Image / Thumbnail with Instant Upload & Live Preview -->
+					<ImageUploadInput
+						id="edit_thumbnailUrl"
+						name="thumbnailUrl"
+						bind:value={editThumbnailUrl}
+						label="Thumbnail / Cover Proyek"
+					/>
+
+					<!-- Multi-Select Tech Stacks Dropdown -->
+					<div class="flex flex-col gap-1.5">
+						<label for="edit_project_stack" class="text-xs font-semibold text-ink">
+							Teknologi yang Digunakan (Tech Stacks)
+						</label>
+						<CustomSelect
+							id="edit_project_stack"
+							name="stack"
+							bind:value={editSelectedStacks}
+							options={techStackOptions}
+							multiple={true}
+							searchable={true}
+							placeholder="Pilih teknologi yang digunakan..."
+						/>
+					</div>
+
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FormField id="edit_demoUrl" label="URL Demo Publik" name="demoUrl">
+							<Input
+								id="edit_demoUrl"
+								name="demoUrl"
+								value={selectedEditProject.demoUrl}
+							/>
+						</FormField>
+
+						<FormField id="edit_githubUrl" label="URL GitHub Repository" name="githubUrl">
+							<Input
+								id="edit_githubUrl"
+								name="githubUrl"
+								value={selectedEditProject.githubUrl}
+							/>
+						</FormField>
+					</div>
+
+					<!-- Problem Statement -->
+					<FormField id="edit_problem" label="Tantangan / Masalah (Problem)" name="problem">
+						<Textarea
+							id="edit_problem"
+							name="problem"
+							rows={2}
+							value={selectedEditProject.problem}
+						/>
+					</FormField>
+
+					<!-- Solution Steps (Daftar Opsi Dinamis: Tambah, Ubah, Hapus) -->
+					<StringListInput
+						name="solution"
+						label="Solusi Teknis &amp; Arsitektur"
+						bind:items={editSolution}
+						placeholder="Contoh: Implementasi Clean Architecture, Redis Caching..."
+						addButtonLabel="Tambah Poin Solusi"
+					/>
+
+					<!-- KPIs / Impact Metrics (Pasangan Nilai & Keterangan) -->
+					<ValueLabelListInput
+						name="kpis"
+						label="Hasil / Dampak Metrik (KPIs)"
+						bind:items={editKpis}
+						valuePlaceholder="0,8 dtk, 99.9%..."
+						labelPlaceholder="Rata-rata waktu checkout, Uptime..."
+						addButtonLabel="Tambah Metrik KPI"
+					/>
+
+					<!-- Selected Work Checkbox -->
+					<div class="flex items-center gap-2 border border-line-soft bg-surface-2/40 p-3">
+						<input
+							id="edit_selected"
+							name="selected"
+							type="checkbox"
+							value="true"
+							checked={selectedEditProject.selected}
+							class="size-4 border-line bg-surface-2 text-ink"
+						/>
+						<label for="edit_selected" class="text-xs text-ink cursor-pointer">
+							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
+						</label>
+					</div>
+				</div>
+
+				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+					<Button type="button" variant="outline" onclick={closeEditModal}>Batal</Button>
+					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
+						{#if isSubmitting}
+							<Spinner size={14} class="mr-1.5" />
+							<span>Menyimpan...</span>
+						{:else}
+							<Icon name="check" size={16} class="mr-1.5" />
+							<span>Simpan Perubahan</span>
+						{/if}
+					</Button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}

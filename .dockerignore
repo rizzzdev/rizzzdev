@@ -1,0 +1,27 @@
+# Dependencies
+**/node_modules
+**/dist
+
+# Build outputs
+**/build
+**/.svelte-kit
+**/.output
+**/.vercel
+**/.netlify
+
+# Env & secrets — jangan pernah masuk ke image (compose membaca dari host)
+**/.env
+**/.env.*
+!.env.example
+
+# Upload runtime (thumbnail) — persist di volume compose, bukan di image
+api-rizzzdev/uploads
+
+# Git & OS
+.git
+.gitignore
+.DS_Store
+Thumbs.db
+
+# Dokumen (tidak dibutuhkan runtime)
+*.md

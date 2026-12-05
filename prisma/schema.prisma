@@ -1,0 +1,323 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+generator client_generated {
+  provider        = "prisma-client-js"
+  output          = "../src/lib/db/generated"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+}
+
+enum Lang {
+  EN @map("en")
+  ID @map("id")
+}
+
+enum InquiryStatus {
+  NEW
+  READ
+  REPLIED
+}
+
+enum VisitSource {
+  DIRECT
+  SEARCH
+  SOCIAL
+  REFERRAL
+  UNKNOWN
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  SAVE
+  UPLOAD
+}
+
+enum AuditEntityType {
+  SERVICE
+  PROJECT
+  POST
+  CONTENT
+  THUMBNAIL
+}
+
+// ---------------------------------------------------------------------------
+// Auth — User & Session (menggantikan library pihak ketiga `sentri`)
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  username     String
+  passwordHash String    @map("password_hash")
+  role         UserRole  @default(ADMIN)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+
+  sessions Session[]
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX users_username_active_idx ON users (username) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  userAgent String    @default("") @map("user_agent")
+  ipAddress String    @default("") @map("ip_address")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Ephemeral — no soft delete standard. Expired/revoked rows may be pruned by a cleanup job.
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------------------
+// Master data (shared, tanpa dimensi bahasa) — dipakai item konten via slug
+// ---------------------------------------------------------------------------
+
+model TechStack {
+  id        String    @id @default(cuid())
+  slug      String
+  name      String
+  role      String    @default("")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX tech_stacks_slug_active_idx ON tech_stacks (slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([sortOrder])
+  @@map("tech_stacks")
+}
+
+model PostCategory {
+  id        String    @id @default(cuid())
+  slug      String
+  name      String
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX post_categories_slug_active_idx ON post_categories (slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([sortOrder])
+  @@map("post_categories")
+}
+
+model ProjectCategory {
+  id        String    @id @default(cuid())
+  slug      String
+  name      String
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy String?   @map("created_by")
+  updatedBy String?   @map("updated_by")
+  deletedBy String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX project_categories_slug_active_idx ON project_categories (slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([sortOrder])
+  @@map("project_categories")
+}
+
+// ---------------------------------------------------------------------------
+// Konten (per bahasa) — kartu + halaman detail publik
+// ---------------------------------------------------------------------------
+
+model Service {
+  id           String    @id @default(cuid())
+  lang         Lang      @default(EN)
+  slug         String
+  sortOrder    Int       @default(0) @map("sort_order")
+  num          String    @default("")
+  title        String    @default("")
+  tagline      String    @default("")
+  blurb        String    @default("")
+  tags         Json      @default("[]")
+  intro        Json      @default("[]")
+  features     Json      @default("[]")
+  deliverables Json      @default("[]")
+  stack        Json      @default("[]") // slug[] referensi TechStack
+  outcomes     Json      @default("[]")
+  related      Json      @default("[]") // slug service/project lain
+  thumbnailUrl String    @default("") @map("thumbnail_url")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX services_lang_slug_active_idx ON services (lang, slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([lang, sortOrder])
+  @@map("services")
+}
+
+model Project {
+  id           String    @id @default(cuid())
+  lang         Lang      @default(EN)
+  slug         String
+  sortOrder    Int       @default(0) @map("sort_order")
+  category     String    @default("") // slug referensi ProjectCategory
+  year         String    @default("")
+  title        String    @default("")
+  summary      String    @default("")
+  problem      String    @default("")
+  solution     Json      @default("[]")
+  kpis         Json      @default("[]")
+  features     Json      @default("[]")
+  stack        Json      @default("[]") // slug[] referensi TechStack
+  demoUrl      String    @default("") @map("demo_url")
+  githubUrl    String    @default("") @map("github_url")
+  related      Json      @default("[]")
+  thumbnailUrl String    @default("") @map("thumbnail_url")
+  selected     Boolean   @default(false) // tampil di Selected Work (beranda) & /cv
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX projects_lang_slug_active_idx ON projects (lang, slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([lang, sortOrder])
+  @@index([lang, category])
+  @@map("projects")
+}
+
+model Post {
+  id           String    @id @default(cuid())
+  lang         Lang      @default(EN)
+  slug         String
+  sortOrder    Int       @default(0) @map("sort_order")
+  category     String    @default("") // slug referensi PostCategory
+  date         String    @default("")
+  title        String    @default("")
+  excerpt      String    @default("")
+  body         Json      @default("[]")
+  faq          Json      @default("[]")
+  related      Json      @default("[]")
+  thumbnailUrl String    @default("") @map("thumbnail_url")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy    String?   @map("created_by")
+  updatedBy    String?   @map("updated_by")
+  deletedBy    String?   @map("deleted_by")
+
+  // Note: Partial Unique Index executed via SQL migration in Stage 3:
+  // CREATE UNIQUE INDEX posts_lang_slug_active_idx ON posts (lang, slug) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([lang, sortOrder])
+  @@map("posts")
+}
+
+// ---------------------------------------------------------------------------
+// Contact inquiry — pesan dari formulir kontak publik
+// ---------------------------------------------------------------------------
+
+model ContactInquiry {
+  id         String        @id @default(cuid())
+  name       String
+  email      String
+  subject    String
+  message    String
+  status     InquiryStatus @default(NEW)
+  lang       Lang          @default(EN)
+  ipAddress  String        @default("") @map("ip_address")
+  userAgent  String        @default("") @map("user_agent")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdBy  String?       @map("created_by")
+  updatedBy  String?       @map("updated_by")
+  deletedBy  String?       @map("deleted_by")
+
+  @@index([status])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@map("contact_inquiries")
+}
+
+// ---------------------------------------------------------------------------
+// Visit — analytics kunjungan (append-only, tanpa soft delete)
+// ---------------------------------------------------------------------------
+
+model Visit {
+  id          String      @id @default(cuid())
+  ipAddress   String      @default("") @map("ip_address")
+  path        String      @default("/")
+  referrer    String      @default("")
+  source      VisitSource @default(DIRECT)
+  countryCode String      @default("") @map("country_code")
+  countryName String      @default("") @map("country_name")
+  userAgent   String      @default("") @map("user_agent")
+  lang        Lang        @default(EN)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("visits")
+}
+
+// ---------------------------------------------------------------------------
+// Audit log — jejak operasi tulis CMS (append-only, tanpa soft delete)
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String          @id @default(cuid())
+  action     AuditAction
+  entityType AuditEntityType @map("entity_type")
+  entityId   String          @default("") @map("entity_id")
+  lang       Lang            @default(EN)
+  actorId    String          @default("") @map("actor_id") // User.id, atau 'seed' untuk seed
+  payload    Json            @default("{}")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

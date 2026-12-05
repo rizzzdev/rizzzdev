@@ -1,0 +1,793 @@
+@import 'tailwindcss';
+@import '@material-symbols/font-400';
+
+/* ============================================================
+   DESIGN TOKENS — Monochrome Luxury · 4px grid · dark/light
+   ============================================================ */
+:root {
+	/* raw palette */
+	--white: #ffffff;
+	--black: #000000;
+
+	/* semantic — dark (default) */
+	--bg: #000000;
+	--bg-alt: #0a0a0a;
+	--surface: #0a0a0a;
+	--surface-2: #121212;
+	--text: #ffffff;
+	--text-secondary: #d4d4d8;
+	--text-muted: #a1a1aa;
+	--text-faint: #71717a;
+	--border: rgba(255, 255, 255, 0.1);
+	--border-soft: rgba(255, 255, 255, 0.2);
+	--border-strong: rgba(255, 255, 255, 0.4);
+	--hover-glow: rgba(255, 255, 255, 0.06);
+	--grid-line: rgba(255, 255, 255, 0.04);
+	--art: #ffffff;
+	--art-bg: #0a0a0a;
+	--pulse: rgba(255, 255, 255, 0.5);
+	--watermark-stroke: rgba(255, 255, 255, 0.06);
+	--num-stroke: #71717a;
+	--nav-bg: rgba(0, 0, 0, 0.45);
+	--nav-bg-solid: rgba(0, 0, 0, 0.88);
+	--btn-solid-bg: #ffffff;
+	--btn-solid-text: #000000;
+	--btn-solid-hover: #e4e4e7;
+	--btn-outline-bd: rgba(255, 255, 255, 0.3);
+	--btn-outline-fill: #ffffff;
+	--btn-outline-txt: #000000;
+	--sel-bg: #ffffff;
+	--sel-text: #000000;
+	--sb-track: #000000;
+	--sb-thumb: #3f3f46;
+	--sb-thumb-hover: #a1a1aa;
+
+	color-scheme: dark;
+
+	/* motion & layout */
+	--ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--dur: 0.4s;
+	--container: 100%;
+	--nav-h: 72px;
+}
+
+:root[data-theme='light'] {
+	--bg: #ffffff;
+	--bg-alt: #f4f4f5;
+	--surface: #ffffff;
+	--surface-2: #f4f4f5;
+	--text: #000000;
+	--text-secondary: #52525b;
+	--text-muted: #52525b;
+	--text-faint: #71717a;
+	--border: rgba(0, 0, 0, 0.12);
+	--border-soft: rgba(0, 0, 0, 0.25);
+	--border-strong: rgba(0, 0, 0, 0.5);
+	--hover-glow: rgba(0, 0, 0, 0.07);
+	--grid-line: rgba(0, 0, 0, 0.05);
+	--art: #18181b;
+	--art-bg: #f4f4f5;
+	--pulse: rgba(0, 0, 0, 0.45);
+	--watermark-stroke: rgba(0, 0, 0, 0.07);
+	--num-stroke: #a1a1aa;
+	--nav-bg: rgba(255, 255, 255, 0.55);
+	--nav-bg-solid: rgba(255, 255, 255, 0.92);
+	--btn-solid-bg: #000000;
+	--btn-solid-text: #ffffff;
+	--btn-solid-hover: #27272a;
+	--btn-outline-bd: rgba(0, 0, 0, 0.3);
+	--btn-outline-fill: #000000;
+	--btn-outline-txt: #ffffff;
+	--sel-bg: #000000;
+	--sel-text: #ffffff;
+	--sb-track: #ffffff;
+	--sb-thumb: #d4d4d8;
+	--sb-thumb-hover: #71717a;
+
+	color-scheme: light;
+}
+
+/* smooth color transition while switching themes */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+	transition:
+		background-color 0.3s ease,
+		color 0.3s ease,
+		border-color 0.3s ease,
+		box-shadow 0.3s ease,
+		transform 0.3s ease !important;
+}
+
+/* responsive container width */
+@media (min-width: 1024px) {
+	:root {
+		--container: 1152px;
+	}
+}
+@media (min-width: 1280px) {
+	:root {
+		--container: 1280px;
+	}
+}
+@media (min-width: 1920px) {
+	:root {
+		--container: 1408px;
+	}
+}
+
+/* ============================================================
+   TAILWIND THEME — semantic tokens → utilities
+   ============================================================ */
+@theme {
+	/* colors (read runtime vars so dark/light flips) */
+	--color-base: var(--bg);
+	--color-base-alt: var(--bg-alt);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-ink: var(--text);
+	--color-ink-soft: var(--text-secondary);
+	--color-ink-mute: var(--text-muted);
+	--color-ink-faint: var(--text-faint);
+	--color-line: var(--border);
+	--color-line-soft: var(--border-soft);
+	--color-line-strong: var(--border-strong);
+	--color-glow: var(--hover-glow);
+	--color-art: var(--art);
+	--color-art-bg: var(--art-bg);
+	--color-pulse: var(--pulse);
+	--color-num-stroke: var(--num-stroke);
+	--color-nav: var(--nav-bg);
+	--color-nav-solid: var(--nav-bg-solid);
+	--color-btn-bg: var(--btn-solid-bg);
+	--color-btn-text: var(--btn-solid-text);
+	--color-btn-hover: var(--btn-solid-hover);
+	--color-btn-outline-bd: var(--btn-outline-bd);
+	--color-btn-outline-fill: var(--btn-outline-fill);
+	--color-btn-outline-text: var(--btn-outline-txt);
+
+	/* fonts */
+	--font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+	--font-serif: 'Fraunces', 'Times New Roman', Georgia, serif;
+	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+	/* fluid type scale */
+	--text-hero: clamp(44px, 8.5vw, 96px);
+	--text-hero--line-height: 1.02;
+	--text-display: clamp(32px, 4.5vw, 56px);
+	--text-display--line-height: 1.1;
+	--text-compact: clamp(24px, 3vw, 36px);
+	--text-compact--line-height: 1.35;
+	--text-intro: clamp(28px, 3.2vw, 40px);
+	--text-intro--line-height: 1.15;
+	--text-detail: clamp(40px, 6vw, 72px);
+	--text-detail--line-height: 1.05;
+	--text-lead: 28px;
+	--text-lead--line-height: 1.15;
+	--text-card: 24px;
+	--text-card--line-height: 1.25;
+	--text-body: 18px;
+	--text-body--line-height: 1.7;
+	--text-note: 15px;
+	--text-note--line-height: 1.6;
+	--text-caption: 14px;
+	--text-caption--line-height: 1.6;
+	--text-btn: 13px;
+	--text-btn--line-height: 1.5;
+	--text-meta: 12px;
+	--text-meta--line-height: 1.5;
+	--text-micro: 11px;
+	--text-micro--line-height: 1.4;
+	--text-stat: 28px;
+	--text-stat--line-height: 1.3;
+	--text-email: clamp(20px, 2.4vw, 28px);
+	--text-email--line-height: 1.3;
+	--text-list: 32px;
+	--text-list--line-height: 1.15;
+	--text-outline: 48px;
+	--text-outline--line-height: 1;
+	--text-outline-lg: 40px;
+	--text-outline-lg--line-height: 1;
+	--text-outline-sm: 20px;
+	--text-outline-sm--line-height: 1.4;
+
+	/* letter-spacing scale */
+	--tracking-eyebrow: 0.24em;
+	--tracking-label: 0.16em;
+	--tracking-mono: 0.12em;
+	--tracking-mono-sm: 0.1em;
+	--tracking-hairline: 0.08em;
+	--tracking-hero: -0.02em;
+	--tracking-title: -0.01em;
+	--tracking-scroll: 0.28em;
+
+	/* shadows */
+	--shadow-glow: 0 0 32px var(--hover-glow);
+
+	/* custom breakpoint */
+	--breakpoint-4k: 1920px;
+}
+
+/* custom grid — about split (1.15fr / 0.85fr) without arbitrary values */
+@utility grid-cols-about {
+	grid-template-columns: 1.15fr 0.85fr;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		scroll-padding-top: var(--nav-h);
+		scrollbar-gutter: stable;
+	}
+
+	body {
+		background: var(--bg);
+		color: var(--text);
+		font-family: var(--font-sans);
+		font-size: 16px;
+		line-height: 1.6;
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+		overflow-x: hidden;
+		transition:
+			background-color var(--dur) var(--ease),
+			color var(--dur) var(--ease);
+	}
+
+	::selection {
+		background: var(--sel-bg);
+		color: var(--sel-text);
+	}
+
+	::-webkit-scrollbar {
+		width: 8px;
+	}
+	::-webkit-scrollbar-track {
+		background: var(--sb-track);
+	}
+	::-webkit-scrollbar-thumb {
+		background: var(--sb-thumb);
+	}
+	::-webkit-scrollbar-thumb:hover {
+		background: var(--sb-thumb-hover);
+	}
+
+	img,
+	svg {
+		display: block;
+		max-width: 100%;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	button {
+		font: inherit;
+		color: inherit;
+		background: none;
+		border: none;
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--text);
+		outline-offset: 4px;
+	}
+}
+
+/* ============================================================
+   COMPONENTS — grouped utilities (@apply) for repeated patterns
+   ============================================================ */
+@layer components {
+	/* ---- layout ---- */
+	.container-lux {
+		width: 100%;
+		max-width: var(--container);
+		margin-inline: auto;
+		padding-inline: 16px;
+	}
+	@media (min-width: 640px) {
+		.container-lux {
+			padding-inline: 24px;
+		}
+	}
+
+	.section {
+		padding-block: 64px;
+	}
+	@media (min-width: 640px) {
+		.section {
+			padding-block: 80px;
+		}
+	}
+	@media (min-width: 1024px) {
+		.section {
+			padding-block: 96px;
+		}
+	}
+	@media (min-width: 1920px) {
+		.section {
+			padding-block: 128px;
+		}
+	}
+	.section-alt {
+		background: var(--bg-alt);
+	}
+	.section-bordered {
+		border-block: 1px solid var(--border);
+	}
+	.section-bordered-top {
+		border-top: 1px solid var(--border);
+	}
+
+	/* ---- typography ---- */
+	.eyebrow {
+		@apply inline-flex items-center gap-3 font-mono text-xs font-semibold tracking-eyebrow text-ink-mute uppercase;
+	}
+	.eyebrow::before {
+		content: '';
+		width: 32px;
+		height: 1px;
+		background: var(--border-strong);
+	}
+
+	.section-title {
+		@apply mt-4 font-serif text-display font-normal tracking-title;
+	}
+
+	.hero-title {
+		@apply font-serif text-hero font-normal tracking-hero;
+	}
+
+	/* label kecil uppercase — mikro-tipografi konsisten di seluruh UI */
+	.label-micro {
+		@apply font-mono text-micro font-semibold tracking-label text-ink-mute uppercase;
+	}
+
+	/* judul grup/section kompak (admin & detail) */
+	.group-title {
+		@apply font-mono text-caption font-semibold tracking-mono text-ink uppercase;
+	}
+
+	/* judul kartu serif */
+	.card-title {
+		@apply font-serif text-card;
+	}
+
+	/* highlight — serif italic, warna utama (putih/hitam), tebal — konsisten di seluruh UI */
+	.hero-title em,
+	.section-title em,
+	.text-detail em,
+	.text-intro em,
+	p em {
+		font-style: italic;
+		color: var(--text);
+		font-weight: 700;
+	}
+
+	/* ---- buttons ---- */
+	.btn {
+		@apply relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden border border-transparent px-6 font-mono text-btn font-semibold tracking-mono whitespace-nowrap uppercase transition-all duration-300;
+		/* stacking context → fill (::before z-index:-1) selalu di belakang teks */
+		isolation: isolate;
+	}
+	.btn:hover svg {
+		transform: translateY(2px);
+	}
+
+	.btn-solid {
+		@apply bg-btn-bg text-btn-text;
+	}
+	.btn-solid:hover {
+		@apply bg-btn-hover;
+		transform: translateY(-2px);
+	}
+
+	.btn-outline {
+		@apply border-btn-outline-bd text-ink;
+	}
+	.btn-outline::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--btn-outline-fill);
+		transform: scaleY(0);
+		transform-origin: bottom;
+		transition: transform var(--dur) var(--ease);
+		/* di belakang konten in-flow (teks) — teks berubah warna ke
+		   --btn-outline-txt saat hover, tidak tertutup fill */
+		z-index: -1;
+	}
+	.btn-outline:hover::before {
+		transform: scaleY(1);
+	}
+	.btn-outline:hover {
+		color: var(--btn-outline-txt);
+		border-color: var(--text);
+		transform: translateY(-2px);
+	}
+	.btn-outline > * {
+		position: relative;
+		z-index: 1;
+	}
+
+	.btn-ghost {
+		@apply h-12 px-1 font-medium text-ink-soft;
+		border-bottom: 1px solid transparent;
+	}
+	.btn-ghost:hover {
+		@apply text-ink;
+		border-bottom-color: var(--text);
+	}
+
+	/* ---- tags & pills ---- */
+	.badge {
+		@apply inline-flex items-center border px-3 py-1 font-mono text-micro font-semibold tracking-label text-ink-soft uppercase;
+		border-color: var(--border-soft);
+	}
+	.badge-pill {
+		border-radius: 0;
+	}
+
+	/* ---- nav ---- */
+	.nav-link {
+		@apply relative pb-2 font-mono text-btn font-medium tracking-mono text-ink-soft uppercase transition-colors duration-300;
+	}
+	.nav-link::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 100%;
+		height: 1px;
+		background: var(--text);
+		transform: scaleX(0);
+		transform-origin: right;
+		transition: transform var(--dur) var(--ease);
+	}
+	.nav-link:hover,
+	.nav-link.active {
+		@apply text-ink;
+	}
+	.nav-link:hover::after,
+	.nav-link.active::after {
+		transform: scaleX(1);
+		transform-origin: left;
+	}
+
+	/* ---- collapse sections (admin dashboard) ---- */
+	@supports (interpolate-size: allow-keywords) {
+		:root {
+			interpolate-size: allow-keywords;
+		}
+	}
+	[data-collapse-body] {
+		overflow: hidden;
+		transition: height 0.4s var(--ease);
+	}
+	[data-collapse-body].collapsed {
+		height: 0;
+	}
+	.collapse-toggle {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		border: 1px solid var(--border);
+		font-family: var(--font-mono);
+		font-size: 14px;
+		line-height: 1;
+		color: var(--text-faint);
+		transition: all 0.3s var(--ease);
+	}
+	.collapse-toggle:hover {
+		border-color: var(--text);
+		color: var(--text);
+	}
+
+	/* ---- filter pills ---- */
+	.filter-pill {
+		@apply border border-line-soft px-6 py-2 font-mono text-xs font-semibold tracking-mono text-ink-soft uppercase transition-all duration-300 hover:border-ink hover:text-ink;
+	}
+	.filter-pill[aria-pressed='true'] {
+		@apply border-ink bg-ink;
+		color: var(--bg);
+	}
+
+	/* ---- form fields ---- */
+	.field {
+		@apply w-full border border-line-soft bg-surface-2 p-4 text-base text-ink transition-all duration-300 placeholder:text-ink-faint focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none focus:ring-inset;
+	}
+
+	/* ---- reveal on scroll (sebelum card rules agar transition kartu tetap menang) ---- */
+	[data-reveal] {
+		opacity: 0;
+		transform: translateY(24px);
+		transition:
+			opacity 0.7s var(--ease),
+			transform 0.7s var(--ease);
+	}
+	[data-reveal].revealed {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	/* ---- shared card surface ---- */
+	.card {
+		@apply border border-line bg-surface;
+	}
+
+	/* ---- shared card hover ---- */
+	.card-lift {
+		transition:
+			border-color var(--dur) var(--ease),
+			transform var(--dur) var(--ease),
+			box-shadow var(--dur) var(--ease);
+	}
+	.card-lift:hover {
+		border-color: var(--border-strong);
+		transform: translateY(-4px);
+	}
+
+	/* ---- outlined numbers (service / related) ---- */
+	.outline-num {
+		color: transparent;
+		-webkit-text-stroke: 1px var(--num-stroke);
+	}
+	:where(.service-card, .related-card):hover .outline-num {
+		-webkit-text-stroke-color: var(--text);
+	}
+
+	/* ---- project art ---- */
+	.aspect-art {
+		aspect-ratio: 4 / 3;
+	}
+
+	/* ---- thumbnail fallback (blog / work / service tanpa gambar) ---- */
+	.thumb-fallback {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		background: var(--art-bg);
+		color: var(--art);
+		overflow: hidden;
+		position: relative;
+	}
+	.thumb-fallback::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(var(--grid-line) 1px, transparent 1px),
+			linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+		background-size: 32px 32px;
+		pointer-events: none;
+	}
+	.thumb-fallback > * {
+		position: relative;
+	}
+	.work-art {
+		display: block;
+		overflow: hidden;
+		position: relative;
+		background: var(--art-bg);
+		color: var(--art);
+	}
+	.work-art svg {
+		width: 100%;
+		height: 100%;
+		transition: transform 0.6s var(--ease);
+	}
+	.group:hover .work-art svg {
+		transform: scale(1.04);
+	}
+	.work-art::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(to top, rgba(0, 0, 0, 0.35), transparent 40%);
+		opacity: 0;
+		transition: opacity var(--dur) var(--ease);
+	}
+	.group:hover .work-art::after {
+		opacity: 1;
+	}
+
+	/* ---- hero extras ---- */
+	.hero-grid::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(var(--grid-line) 1px, transparent 1px),
+			linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+		background-size: 96px 96px;
+		-webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 75%);
+		mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 20%, transparent 75%);
+		pointer-events: none;
+	}
+	.pulse-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--text);
+		box-shadow: 0 0 0 0 var(--pulse);
+		animation: pulse 2.4s var(--ease) infinite;
+	}
+	.watermark {
+		position: absolute;
+		bottom: 16px;
+		left: 50%;
+		transform: translateX(-50%);
+		font: 600 96px var(--font-mono);
+		letter-spacing: -0.04em;
+		color: transparent;
+		-webkit-text-stroke: 1px var(--watermark-stroke);
+		user-select: none;
+		pointer-events: none;
+		white-space: nowrap;
+		display: none;
+	}
+	@media (min-width: 640px) {
+		.watermark {
+			display: block;
+			font-size: 72px;
+		}
+	}
+	@media (min-width: 1024px) {
+		.watermark {
+			font-size: 160px;
+		}
+	}
+	/* in-flow (bukan absolute) agar tidak pernah tertutup konten hero yang di-center */
+	.scroll-indicator {
+		@apply mt-12 mb-12 hidden flex-col items-center gap-3 font-mono text-micro font-medium tracking-scroll text-ink-faint uppercase md:flex;
+	}
+	.scroll-indicator .line {
+		width: 1px;
+		height: 48px;
+		background: var(--border-strong);
+		overflow: hidden;
+		position: relative;
+	}
+	.scroll-indicator .line::after {
+		content: '';
+		position: absolute;
+		top: -100%;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		background: var(--text);
+		animation: scrolldrop 2s var(--ease) infinite;
+	}
+
+	/* ---- marquee ---- */
+	.marquee {
+		border-block: 1px solid var(--border);
+		overflow: hidden;
+		padding-block: 16px;
+	}
+	.marquee-track {
+		display: flex;
+		gap: 48px;
+		width: max-content;
+		animation: marquee 32s linear infinite;
+	}
+	.marquee:hover .marquee-track {
+		animation-play-state: paused;
+	}
+	.marquee-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 48px;
+		font: 400 14px var(--font-mono);
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--text-faint);
+		white-space: nowrap;
+	}
+	.marquee-item::after {
+		content: '✦';
+		color: var(--text-faint);
+		font-size: 12px;
+	}
+
+	/* ---- mobile drawer ---- */
+	.mobile-drawer {
+		position: fixed;
+		inset: 0;
+		z-index: 40; /* di bawah header (z-50) agar burger/theme-toggle tetap bisa diklik */
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 32px;
+		background: var(--bg);
+	}
+	.mobile-drawer > a:not(.btn) {
+		font: 400 clamp(32px, 8vw, 48px) var(--font-serif);
+		color: var(--text-secondary);
+		transition: color var(--dur) var(--ease);
+	}
+	.mobile-drawer > a:not(.btn):hover {
+		color: var(--text);
+		font-style: italic;
+	}
+
+	/* ---- skip link ---- */
+	.skip-link {
+		position: absolute;
+		left: 16px;
+		top: -48px;
+		z-index: 200;
+		padding: 12px 24px;
+		background: var(--btn-solid-bg);
+		color: var(--btn-solid-text);
+		font: 600 14px var(--font-mono);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		transition: top var(--dur) var(--ease);
+	}
+	.skip-link:focus {
+		top: 16px;
+	}
+}
+
+/* ============================================================
+   KEYFRAMES
+   ============================================================ */
+@keyframes pulse {
+	0% {
+		box-shadow: 0 0 0 0 var(--pulse);
+	}
+	70% {
+		box-shadow: 0 0 0 12px transparent;
+	}
+	100% {
+		box-shadow: 0 0 0 0 transparent;
+	}
+}
+
+@keyframes scrolldrop {
+	0% {
+		top: -100%;
+	}
+	60% {
+		top: 100%;
+	}
+	100% {
+		top: 100%;
+	}
+}
+
+@keyframes marquee {
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+	[data-reveal] {
+		opacity: 1;
+		transform: none;
+	}
+}
