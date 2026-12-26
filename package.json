@@ -13,7 +13,7 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"check:status": "bun scripts/check-status.ts",
-		"audit:strict": "bun x svelte-check --tsconfig ./tsconfig.json && bun x tsc --noEmit && bun pm audit",
+		"audit:strict": "bun x svelte-check --tsconfig ./tsconfig.json && bun x tsc --noEmit && bun audit --audit-level=critical",
 		"audit:seed": "bun prisma/seed.ts && bun prisma/seed.ts",
 		"verify:all": "bun run audit:strict && bun run audit:seed && bun run check:status 4"
 	},

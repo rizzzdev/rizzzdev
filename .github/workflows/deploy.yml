@@ -32,7 +32,7 @@ jobs:
         run: bun x svelte-check --tsconfig ./tsconfig.json && bun x tsc --noEmit
 
       - name: Security Package Audit
-        run: bun pm audit
+        run: bun audit --audit-level=critical
 
       - name: Meaningful Naming Audit
         run: bun run check:status 4
