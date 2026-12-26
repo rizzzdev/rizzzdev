@@ -5,7 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 export * from '@prisma/client';
 
 const databaseUrl =
-	process.env.DATABASE_URL ?? 'postgresql://postgres:nightwitch96@localhost:5433/rizzzdev_db';
+	process.env.DATABASE_URL ?? 'postgresql://postgres:nightwitch96@localhost:5433/rizzzdev_porto';
 
 declare global {
 	var globalPrismaInstance: PrismaClient | undefined;
