@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import type { Lang } from '$lib/db';
 import { projectService, auditLogService, projectCategoryService, techStackService } from '$lib/container';
 import { createProjectSchema } from '$lib/modules/projects';
+import { parseGalleryFromFormData } from '$lib/modules/shared';
 
 function parseKpisFromForm(formData: FormData): Array<{ value: string; label: string }> {
 	const kpisJson = formData.get('kpis_json')?.toString();
@@ -94,6 +95,7 @@ export const actions: Actions = {
 		const rawKpis = parseKpisFromForm(formData);
 
 		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawGallery = parseGalleryFromFormData(formData);
 
 		const rawInput = {
 			lang: formData.get('lang')?.toString() ?? 'EN',
@@ -106,6 +108,7 @@ export const actions: Actions = {
 			demoUrl: formData.get('demoUrl')?.toString() ?? '',
 			githubUrl: formData.get('githubUrl')?.toString() ?? '',
 			thumbnailUrl: formData.get('thumbnailUrl')?.toString() ?? '',
+			gallery: rawGallery,
 			selected: formData.get('selected') === 'true',
 			sortOrder: formData.get('sortOrder')?.toString() ?? '0',
 			stack: rawStack,
@@ -139,6 +142,7 @@ export const actions: Actions = {
 					demoUrl: validationResult.data.demoUrl,
 					githubUrl: validationResult.data.githubUrl,
 					thumbnailUrl: validationResult.data.thumbnailUrl,
+					gallery: validationResult.data.gallery,
 					selected: validationResult.data.selected,
 					sortOrder: validationResult.data.sortOrder,
 					stack: validationResult.data.stack,
@@ -175,6 +179,7 @@ export const actions: Actions = {
 					demoUrl: validationResult.data.demoUrl,
 					githubUrl: validationResult.data.githubUrl,
 					thumbnailUrl: validationResult.data.thumbnailUrl,
+					gallery: validationResult.data.gallery,
 					selected: validationResult.data.selected,
 					sortOrder: validationResult.data.sortOrder,
 					stack: validationResult.data.stack,
@@ -240,6 +245,7 @@ export const actions: Actions = {
 		const rawKpis = parseKpisFromForm(formData);
 
 		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawGallery = parseGalleryFromFormData(formData);
 
 		if (!title.trim() || !slug.trim()) {
 			return fail(400, { errorMessage: 'Judul dan slug proyek wajib diisi.' });
@@ -259,6 +265,7 @@ export const actions: Actions = {
 					demoUrl: demoUrl.trim(),
 					githubUrl: githubUrl.trim(),
 					thumbnailUrl: thumbnailUrl.trim(),
+					gallery: rawGallery,
 					selected,
 					sortOrder,
 					stack: rawStack,

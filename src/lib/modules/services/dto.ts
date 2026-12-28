@@ -1,5 +1,5 @@
 import type { Lang } from '$lib/db';
-import type { ValueLabelPair } from '$lib/data';
+import type { GalleryMediaItem, ValueLabelPair } from '$lib/data';
 
 export interface CreateServiceInput {
 	lang: Lang;
@@ -17,6 +17,7 @@ export interface CreateServiceInput {
 	outcomes?: ValueLabelPair[];
 	related?: string[];
 	thumbnailUrl?: string;
+	gallery?: GalleryMediaItem[];
 }
 
 export type UpdateServiceInput = Partial<CreateServiceInput>;

@@ -3,7 +3,7 @@
 	import { DetailPage, JsonLd } from '$lib/components';
 	import { content, langHref } from '$lib/features/cms';
 	import { thumbnailSrc } from '$lib/features/api';
-	import { jsonLdString, toIsoDate } from '$lib/data';
+	import { jsonLdString, resolvePrimaryThumbnail, toIsoDate } from '$lib/data';
 
 	let { params } = $props();
 
@@ -11,9 +11,10 @@
 	if (!post) error(404, 'Article not found');
 
 	const published = $derived(toIsoDate(post.date));
-	// Gambar artikel: thumbnail API bila ada (URL absolut), else OG default.
+	const primaryThumbnail = $derived(resolvePrimaryThumbnail(post));
+	// Gambar artikel: thumbnail/gambar pertama bila ada (URL absolut), else OG default.
 	const articleImage = $derived(
-		post.thumbnail ? thumbnailSrc(post.thumbnail) : `${content.site.domain}/og-image.jpg`
+		primaryThumbnail ? thumbnailSrc(primaryThumbnail) : `${content.site.domain}/og-image.jpg`
 	);
 	const articleJsonLd = $derived(
 		jsonLdString({

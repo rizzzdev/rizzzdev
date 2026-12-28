@@ -23,6 +23,7 @@
 		{ href: '/admin/services', label: 'Services', icon: 'design_services' },
 		{ href: '/admin/projects', label: 'Projects', icon: 'work' },
 		{ href: '/admin/posts', label: 'Posts', icon: 'article' },
+		{ href: '/admin/media', label: 'Media', icon: 'perm_media' },
 		{ href: '/admin/master-data', label: 'Master Data', icon: 'database' },
 		{
 			href: '/admin/inquiries',

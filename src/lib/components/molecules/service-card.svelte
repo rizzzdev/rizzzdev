@@ -2,11 +2,13 @@
 	import { resolve } from '$app/paths';
 	import { Icon, Thumb } from '$lib/components';
 	import { hrefFor } from '$lib/features/cms';
-	import type { Service } from '$lib/data';
+	import { resolvePrimaryThumbnail, type Service } from '$lib/data';
 
 	let { service, delay = 0 }: { service: Service; delay?: number } = $props();
 
 	const detailHref = $derived(resolve(hrefFor(service)));
+	const primaryThumbnail = $derived(resolvePrimaryThumbnail(service));
+	const galleryCount = $derived(service.gallery?.length ?? 0);
 </script>
 
 <article
@@ -27,9 +29,16 @@
 			class="text-ink-faint transition-all duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 group-hover:text-ink"
 		/>
 	</div>
-	{#if service.thumbnail}
-		<div class="aspect-art overflow-hidden">
-			<Thumb path={service.thumbnail} title={service.title} meta={service.num} />
+	{#if primaryThumbnail}
+		<div class="aspect-art relative overflow-hidden">
+			<Thumb path={primaryThumbnail} title={service.title} meta={service.num} />
+			{#if galleryCount > 1}
+				<span
+					class="absolute right-2.5 bottom-2.5 border border-line bg-base/85 px-2 py-0.5 font-mono text-[10px] tracking-wider text-ink uppercase backdrop-blur-sm"
+				>
+					{galleryCount} visuals
+				</span>
+			{/if}
 		</div>
 	{/if}
 	<h3 class="font-serif text-lead">{service.title}</h3>

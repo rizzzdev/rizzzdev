@@ -1,5 +1,5 @@
 import type { Lang } from '$lib/db';
-import type { ValueLabelPair } from '$lib/data';
+import type { GalleryMediaItem, ValueLabelPair } from '$lib/data';
 
 export interface ServiceRecord {
 	id: string;
@@ -18,6 +18,7 @@ export interface ServiceRecord {
 	outcomes: ValueLabelPair[];
 	related: string[];
 	thumbnailUrl: string;
+	gallery: GalleryMediaItem[];
 	createdAt: Date;
 	updatedAt: Date;
 	deletedAt: Date | null;

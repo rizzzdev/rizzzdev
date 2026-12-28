@@ -59,6 +59,7 @@ enum AuditEntityType {
   POST
   CONTENT
   THUMBNAIL
+  MEDIA
 }
 
 // ---------------------------------------------------------------------------
@@ -186,6 +187,7 @@ model Service {
   outcomes     Json      @default("[]")
   related      Json      @default("[]") // slug service/project lain
   thumbnailUrl String    @default("") @map("thumbnail_url")
+  gallery      Json      @default("[]") // Array<{ url, alt, caption, tag? }>
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
@@ -218,6 +220,7 @@ model Project {
   githubUrl    String    @default("") @map("github_url")
   related      Json      @default("[]")
   thumbnailUrl String    @default("") @map("thumbnail_url")
+  gallery      Json      @default("[]") // Array<{ url, alt, caption, tag? }>
   selected     Boolean   @default(false) // tampil di Selected Work (beranda) & /cv
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -327,4 +330,33 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Media Asset — registri file gambar teroptimasi (WebP) lintas Services/Works/Blogs
+// ---------------------------------------------------------------------------
+
+model MediaAsset {
+  id         String    @id @default(cuid())
+  filename   String
+  url        String
+  mimeType   String    @map("mime_type")
+  sizeBytes  Int       @map("size_bytes")
+  width      Int       @default(0)
+  height     Int       @default(0)
+  defaultAlt String    @default("") @map("default_alt")
+  sha256Hash String    @default("") @map("sha256_hash")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdBy  String?   @map("created_by")
+  updatedBy  String?   @map("updated_by")
+  deletedBy  String?   @map("deleted_by")
+
+  // Note: Partial Unique Index:
+  // CREATE UNIQUE INDEX media_assets_url_active_idx ON media_assets (url) WHERE deleted_at IS NULL;
+  @@index([deletedAt])
+  @@index([sha256Hash])
+  @@index([createdAt])
+  @@map("media_assets")
 }

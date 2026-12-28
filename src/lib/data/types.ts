@@ -10,6 +10,14 @@ export interface ValueLabelPair {
 	label: string;
 }
 
+/** Item media untuk galeri dokumentasi pada Works & Services. */
+export interface GalleryMediaItem {
+	url: string;
+	alt: string;
+	caption: string;
+	tag?: string;
+}
+
 /** Langkah proses kerja di About (mis. Discover → Build → Measure). */
 export type WorkStep = {
 	num: string;
@@ -101,6 +109,17 @@ export interface UiCopy {
 	detailEyebrowCase: string;
 	detailEyebrowBlog: string;
 	detailFaq: string;
+	detailDocumentation: string;
+	detailServiceDocumentation: string;
+	detailDocumentationHint: string;
+	detailViewCarousel: string;
+	detailViewGrid: string;
+	detailPreviousSlide: string;
+	detailNextSlide: string;
+	detailExpandImage: string;
+	detailCloseLightbox: string;
+	detailZoomIn: string;
+	detailZoomOut: string;
 	indexBackHome: string;
 	/* ---- CV (halaman /cv — ATS resume) ---- */
 	cvEyebrow: string;
@@ -202,6 +221,8 @@ export interface Service {
 	related: string[];
 	/** Path relatif thumbnail (`/uploads/...`); kosong = fallback visual. */
 	thumbnail?: string;
+	/** Galeri gambar dokumentasi layanan untuk carousel/lightbox publik. */
+	gallery?: GalleryMediaItem[];
 }
 
 export interface Project {
@@ -223,6 +244,8 @@ export interface Project {
 	related: string[];
 	/** Path relatif thumbnail (`/uploads/...`); kosong = fallback visual. */
 	thumbnail?: string;
+	/** Galeri gambar dokumentasi proyek untuk carousel/lightbox publik. */
+	gallery?: GalleryMediaItem[];
 	/**
 	 * Proyek "selected" — dipilih manual di admin (tab Selected): tampil di
 	 * seksi Selected Work halaman utama DAN di halaman CV (`/cv`). Opsional

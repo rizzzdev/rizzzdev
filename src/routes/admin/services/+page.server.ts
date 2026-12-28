@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import type { Lang } from '$lib/db';
 import { serviceService, auditLogService, techStackService } from '$lib/container';
 import { createServiceSchema } from '$lib/modules/services';
+import { parseGalleryFromFormData } from '$lib/modules/shared';
 
 export const load: PageServerLoad = async ({ url }) => {
 	const targetLanguageParam = url.searchParams.get('lang') as Lang | null;
@@ -44,6 +45,7 @@ export const actions: Actions = {
 			.map((featureItem) => ({ value: '', label: featureItem }));
 
 		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawGallery = parseGalleryFromFormData(formData);
 
 		const rawInput = {
 			lang: formData.get('lang')?.toString() ?? 'EN',
@@ -54,6 +56,7 @@ export const actions: Actions = {
 			tagline: formData.get('tagline')?.toString() ?? '',
 			blurb: formData.get('blurb')?.toString() ?? '',
 			thumbnailUrl: formData.get('thumbnailUrl')?.toString() ?? '',
+			gallery: rawGallery,
 			stack: rawStack,
 			deliverables: rawDeliverables,
 			features: rawFeatures
@@ -81,6 +84,7 @@ export const actions: Actions = {
 					tagline: validationResult.data.tagline,
 					blurb: validationResult.data.blurb,
 					thumbnailUrl: validationResult.data.thumbnailUrl,
+					gallery: validationResult.data.gallery,
 					stack: validationResult.data.stack,
 					deliverables: validationResult.data.deliverables,
 					features: validationResult.data.features
@@ -112,6 +116,7 @@ export const actions: Actions = {
 					tagline: validationResult.data.tagline,
 					blurb: validationResult.data.blurb,
 					thumbnailUrl: validationResult.data.thumbnailUrl,
+					gallery: validationResult.data.gallery,
 					stack: validationResult.data.stack,
 					deliverables: validationResult.data.deliverables,
 					features: validationResult.data.features
@@ -168,6 +173,7 @@ export const actions: Actions = {
 			.map((featureItem) => ({ value: '', label: featureItem }));
 
 		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawGallery = parseGalleryFromFormData(formData);
 
 		if (!title.trim() || !slug.trim()) {
 			return fail(400, { errorMessage: 'Judul dan slug layanan wajib diisi.' });
@@ -185,6 +191,7 @@ export const actions: Actions = {
 					tagline: tagline.trim(),
 					blurb: blurb.trim(),
 					thumbnailUrl: thumbnailUrl.trim(),
+					gallery: rawGallery,
 					stack: rawStack,
 					deliverables: rawDeliverables,
 					features: rawFeatures

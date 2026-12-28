@@ -1,5 +1,5 @@
 import type { Lang } from '$lib/db';
-import type { ValueLabelPair } from '$lib/data';
+import type { GalleryMediaItem, ValueLabelPair } from '$lib/data';
 
 export interface CreateProjectInput {
 	lang: Lang;
@@ -18,6 +18,7 @@ export interface CreateProjectInput {
 	githubUrl?: string;
 	related?: string[];
 	thumbnailUrl?: string;
+	gallery?: GalleryMediaItem[];
 	selected?: boolean;
 }
 

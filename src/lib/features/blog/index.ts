@@ -15,12 +15,16 @@ export {
 	slugifyPostTitle,
 	slugifyHeading,
 	isSafeMarkdownHref,
+	isSafeMarkdownImageSrc,
+	buildMarkdownImageSnippet,
 	splitMarkdownBlocks,
 	parseInlineTokens,
 	parseBlogBlocks,
 	extractBlogOutline,
+	extractMarkdownImages,
 	estimateReadingMinutes,
 	type InlineToken,
 	type BlogBlock,
-	type BlogOutlineItem
+	type BlogOutlineItem,
+	type MarkdownImageEntry
 } from './markdown';

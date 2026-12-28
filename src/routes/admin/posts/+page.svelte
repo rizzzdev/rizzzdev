@@ -8,11 +8,19 @@
 		CustomSelect,
 		ImageUploadInput,
 		MarkdownArticle,
+		MediaLibraryPicker,
 		PaginationControl,
 		ValueLabelListInput,
 		type ValueLabelItem
 	} from '$lib/components/molecules';
-	import { slugifyPostTitle, splitMarkdownBlocks } from '$lib/features/blog';
+	import type { MediaAssetWithUsage } from '$lib/modules/media';
+	import {
+		buildMarkdownImageSnippet,
+		slugifyPostTitle,
+		splitMarkdownBlocks
+	} from '$lib/features/blog';
+	import { extractFirstMarkdownImageUrl } from '$lib/data';
+	import { uploadImageFile } from '$lib/features/media';
 	import { Badge, Button, FormField, Icon, Input, Spinner, Textarea } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
@@ -39,6 +47,10 @@
 	let createThumbnailUrl = $state('');
 	let createRelated = $state<string[]>([]);
 	let createFaq = $state<ValueLabelItem[]>([]);
+	let isMarkdownPickerOpen = $state(false);
+	let markdownPickerTarget = $state<'create' | 'edit'>('create');
+	let isUploadingInlineImage = $state(false);
+	let inlineUploadError = $state('');
 
 	// Edit form reactive state
 	let editCategory = $state('');
@@ -150,6 +162,91 @@
 
 	function closeEditModal(): void {
 		selectedEditPost = null;
+	}
+
+	function openMarkdownImagePicker(targetModal: 'create' | 'edit'): void {
+		markdownPickerTarget = targetModal;
+		isMarkdownPickerOpen = true;
+	}
+
+	function handleMarkdownImageSelected(selectedAssets: MediaAssetWithUsage[]): void {
+		const chosenAsset = selectedAssets[0];
+		if (!chosenAsset) {
+			return;
+		}
+		const markdownSnippet = buildMarkdownImageSnippet(
+			chosenAsset.url,
+			chosenAsset.defaultAlt || chosenAsset.filename,
+			chosenAsset.defaultAlt || undefined
+		);
+		insertSnippetIntoBody(markdownPickerTarget, markdownSnippet);
+	}
+
+	function insertSnippetIntoBody(targetModal: 'create' | 'edit', snippetText: string): void {
+		if (targetModal === 'create') {
+			createBodyText = createBodyText.trim()
+				? `${createBodyText.trimEnd()}\n\n${snippetText}\n`
+				: `${snippetText}\n`;
+			createEditorTab = 'write';
+		} else {
+			editBodyText = editBodyText.trim()
+				? `${editBodyText.trimEnd()}\n\n${snippetText}\n`
+				: `${snippetText}\n`;
+			editEditorTab = 'write';
+		}
+	}
+
+	async function uploadAndInsertInlineImage(
+		targetModal: 'create' | 'edit',
+		imageFile: File
+	): Promise<void> {
+		if (!imageFile.type.startsWith('image/')) {
+			return;
+		}
+		isUploadingInlineImage = true;
+		inlineUploadError = '';
+		try {
+			const uploadedResult = await uploadImageFile(imageFile);
+			const altLabel = uploadedResult.asset?.defaultAlt || imageFile.name.replace(/\.[^.]+$/, '');
+			const markdownSnippet = buildMarkdownImageSnippet(uploadedResult.url, altLabel, altLabel);
+			insertSnippetIntoBody(targetModal, markdownSnippet);
+		} catch (errorInstance: unknown) {
+			inlineUploadError =
+				errorInstance instanceof Error ? errorInstance.message : 'Gagal menyisipkan gambar.';
+		} finally {
+			isUploadingInlineImage = false;
+		}
+	}
+
+	async function handleMarkdownPaste(
+		targetModal: 'create' | 'edit',
+		clipboardEvent: ClipboardEvent
+	): Promise<void> {
+		const clipboardItems = clipboardEvent.clipboardData?.items;
+		if (!clipboardItems) {
+			return;
+		}
+		for (const clipboardItem of Array.from(clipboardItems)) {
+			if (clipboardItem.type.startsWith('image/')) {
+				const pastedFile = clipboardItem.getAsFile();
+				if (pastedFile) {
+					clipboardEvent.preventDefault();
+					await uploadAndInsertInlineImage(targetModal, pastedFile);
+					return;
+				}
+			}
+		}
+	}
+
+	async function handleMarkdownDrop(
+		targetModal: 'create' | 'edit',
+		dragEvent: DragEvent
+	): Promise<void> {
+		const droppedFile = dragEvent.dataTransfer?.files?.[0];
+		if (droppedFile && droppedFile.type.startsWith('image/')) {
+			dragEvent.preventDefault();
+			await uploadAndInsertInlineImage(targetModal, droppedFile);
+		}
 	}
 </script>
 
@@ -276,6 +373,7 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Cover</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Bahasa</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Status</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Tanggal</th>
@@ -288,7 +386,25 @@
 		{/snippet}
 
 		{#snippet row(postRecord)}
+			{@const previewThumb =
+				postRecord.thumbnailUrl || extractFirstMarkdownImageUrl(postRecord.body)}
 			<tr class="transition-colors hover:bg-surface-2/50">
+				<td class="px-4 py-3">
+					<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
+						{#if previewThumb}
+							<img
+								src={previewThumb}
+								alt={postRecord.title}
+								loading="lazy"
+								class="size-full object-cover"
+							/>
+						{:else}
+							<div class="flex size-full items-center justify-center text-ink-faint">
+								<Icon name="image" size={14} />
+							</div>
+						{/if}
+					</div>
+				</td>
 				<td class="px-4 py-3">
 					<Badge variant="outline" class="font-mono text-[10px] uppercase">
 						{postRecord.lang}
@@ -536,42 +652,60 @@
 
 					<!-- Konten Artikel (Body) dengan Tab Write / Preview -->
 					<div class="flex flex-col gap-2">
-						<div class="flex items-center justify-between">
+						<div class="flex items-center justify-between gap-2">
 							<label for="body" class="text-xs font-semibold text-ink">
 								Konten Artikel (Markdown)
 							</label>
-							<div class="flex items-center border border-line bg-surface-2 p-0.5">
+							<div class="flex items-center gap-2">
 								<button
 									type="button"
-									onclick={() => (createEditorTab = 'write')}
-									class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
-									'write'
-										? 'bg-ink font-semibold text-base'
-										: 'text-ink-mute hover:text-ink'}"
+									onclick={() => openMarkdownImagePicker('create')}
+									class="inline-flex items-center gap-1 border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink"
 								>
-									Write
+									<Icon name="add_photo_alternate" size={14} />
+									<span>Sisipkan Gambar</span>
 								</button>
-								<button
-									type="button"
-									onclick={() => (createEditorTab = 'preview')}
-									class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
-									'preview'
-										? 'bg-ink font-semibold text-base'
-										: 'text-ink-mute hover:text-ink'}"
-								>
-									Preview
-								</button>
+								<div class="flex items-center border border-line bg-surface-2 p-0.5">
+									<button
+										type="button"
+										onclick={() => (createEditorTab = 'write')}
+										class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
+										'write'
+											? 'bg-ink font-semibold text-base'
+											: 'text-ink-mute hover:text-ink'}"
+									>
+										Write
+									</button>
+									<button
+										type="button"
+										onclick={() => (createEditorTab = 'preview')}
+										class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
+										'preview'
+											? 'bg-ink font-semibold text-base'
+											: 'text-ink-mute hover:text-ink'}"
+									>
+										Preview
+									</button>
+								</div>
 							</div>
 						</div>
 
 						<input type="hidden" name="body" value={createBodyText} />
 						{#if createEditorTab === 'write'}
-							<Textarea
-								id="body"
-								rows={8}
-								bind:value={createBodyText}
-								placeholder="Dukung ## Heading, ### Subheading, **bold**, *italic*, `code`, > quote, list, dan ```ts code block```..."
-							/>
+							<div
+								role="region"
+								aria-label="Area tulis markdown dengan drop dan paste gambar"
+								onpaste={(clipboardEvent) => void handleMarkdownPaste('create', clipboardEvent)}
+								ondragover={(dragEvent) => dragEvent.preventDefault()}
+								ondrop={(dragEvent) => void handleMarkdownDrop('create', dragEvent)}
+							>
+								<Textarea
+									id="body"
+									rows={8}
+									bind:value={createBodyText}
+									placeholder="Dukung ## Heading, ### Subheading, **bold**, *italic*, `code`, > quote, list, ![alt](url), atau drop/paste (Ctrl+V) gambar langsung..."
+								/>
+							</div>
 						{:else}
 							<div class="max-h-72 overflow-y-auto border border-line bg-base p-4">
 								<MarkdownArticle
@@ -580,9 +714,15 @@
 								/>
 							</div>
 						{/if}
+						{#if isUploadingInlineImage}
+							<span class="font-mono text-[11px] text-ink">
+								Mengonversi gambar inline ke WebP...
+							</span>
+						{:else if inlineUploadError}
+							<span class="text-[11px] text-red-400">✕ {inlineUploadError}</span>
+						{/if}
 						<span class="text-[11px] text-ink-mute">
-							Mendukung heading (<code>##</code>, <code>###</code>), list, quote (<code>&gt;</code
-							>), inline format, dan fenced code block (<code>```lang</code>).
+							Mendukung heading (<code>##</code>, <code>###</code>), gambar (<code>![alt](url "caption")</code> — atau drop/paste gambar langsung), list, quote (<code>&gt;</code>), inline format, dan fenced code block (<code>```lang</code>).
 						</span>
 					</div>
 
@@ -744,42 +884,60 @@
 
 					<!-- Konten Artikel (Body) dengan Tab Write / Preview -->
 					<div class="flex flex-col gap-2">
-						<div class="flex items-center justify-between">
+						<div class="flex items-center justify-between gap-2">
 							<label for="edit_body" class="text-xs font-semibold text-ink">
 								Konten Artikel (Markdown)
 							</label>
-							<div class="flex items-center border border-line bg-surface-2 p-0.5">
+							<div class="flex items-center gap-2">
 								<button
 									type="button"
-									onclick={() => (editEditorTab = 'write')}
-									class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
-									'write'
-										? 'bg-ink font-semibold text-base'
-										: 'text-ink-mute hover:text-ink'}"
+									onclick={() => openMarkdownImagePicker('edit')}
+									class="inline-flex items-center gap-1 border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink hover:text-ink"
 								>
-									Write
+									<Icon name="add_photo_alternate" size={14} />
+									<span>Sisipkan Gambar</span>
 								</button>
-								<button
-									type="button"
-									onclick={() => (editEditorTab = 'preview')}
-									class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
-									'preview'
-										? 'bg-ink font-semibold text-base'
-										: 'text-ink-mute hover:text-ink'}"
-								>
-									Preview
-								</button>
+								<div class="flex items-center border border-line bg-surface-2 p-0.5">
+									<button
+										type="button"
+										onclick={() => (editEditorTab = 'write')}
+										class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
+										'write'
+											? 'bg-ink font-semibold text-base'
+											: 'text-ink-mute hover:text-ink'}"
+									>
+										Write
+									</button>
+									<button
+										type="button"
+										onclick={() => (editEditorTab = 'preview')}
+										class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
+										'preview'
+											? 'bg-ink font-semibold text-base'
+											: 'text-ink-mute hover:text-ink'}"
+									>
+										Preview
+									</button>
+								</div>
 							</div>
 						</div>
 
 						<input type="hidden" name="body" value={editBodyText} />
 						{#if editEditorTab === 'write'}
-							<Textarea
-								id="edit_body"
-								rows={8}
-								bind:value={editBodyText}
-								placeholder="Isi artikel..."
-							/>
+							<div
+								role="region"
+								aria-label="Area edit markdown dengan drop dan paste gambar"
+								onpaste={(clipboardEvent) => void handleMarkdownPaste('edit', clipboardEvent)}
+								ondragover={(dragEvent) => dragEvent.preventDefault()}
+								ondrop={(dragEvent) => void handleMarkdownDrop('edit', dragEvent)}
+							>
+								<Textarea
+									id="edit_body"
+									rows={8}
+									bind:value={editBodyText}
+									placeholder="Isi artikel... (drop atau paste Ctrl+V gambar langsung ke sini)"
+								/>
+							</div>
 						{:else}
 							<div class="max-h-72 overflow-y-auto border border-line bg-base p-4">
 								<MarkdownArticle
@@ -788,9 +946,15 @@
 								/>
 							</div>
 						{/if}
+						{#if isUploadingInlineImage}
+							<span class="font-mono text-[11px] text-ink">
+								Mengonversi gambar inline ke WebP...
+							</span>
+						{:else if inlineUploadError}
+							<span class="text-[11px] text-red-400">✕ {inlineUploadError}</span>
+						{/if}
 						<span class="text-[11px] text-ink-mute">
-							Mendukung heading (<code>##</code>, <code>###</code>), list, quote (<code>&gt;</code
-							>), inline format, dan fenced code block (<code>```lang</code>).
+							Mendukung heading (<code>##</code>, <code>###</code>), gambar (<code>![alt](url "caption")</code> — atau drop/paste gambar langsung), list, quote (<code>&gt;</code>), inline format, dan fenced code block (<code>```lang</code>).
 						</span>
 					</div>
 
@@ -839,3 +1003,10 @@
 		</div>
 	</div>
 {/if}
+
+<MediaLibraryPicker
+	bind:open={isMarkdownPickerOpen}
+	multiple={false}
+	title="Sisipkan Gambar ke Artikel"
+	onselect={handleMarkdownImageSelected}
+/>

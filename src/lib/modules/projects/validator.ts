@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { galleryMediaItemSchema } from '$lib/modules/shared/gallery';
 
 export const createProjectSchema = z.object({
 	lang: z.enum(['EN', 'ID']).default('EN'),
@@ -14,6 +15,7 @@ export const createProjectSchema = z.object({
 	demoUrl: z.string().default(''),
 	githubUrl: z.string().default(''),
 	thumbnailUrl: z.string().default(''),
+	gallery: z.array(galleryMediaItemSchema).default([]),
 	selected: z.coerce.boolean().default(false),
 	sortOrder: z.coerce.number().int().default(0),
 	stack: z.array(z.string()).default([]),

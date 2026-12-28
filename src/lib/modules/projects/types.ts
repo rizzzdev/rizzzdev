@@ -1,5 +1,5 @@
 import type { Lang } from '$lib/db';
-import type { ValueLabelPair } from '$lib/data';
+import type { GalleryMediaItem, ValueLabelPair } from '$lib/data';
 
 export interface ProjectRecord {
 	id: string;
@@ -19,6 +19,7 @@ export interface ProjectRecord {
 	githubUrl: string;
 	related: string[];
 	thumbnailUrl: string;
+	gallery: GalleryMediaItem[];
 	selected: boolean;
 	createdAt: Date;
 	updatedAt: Date;

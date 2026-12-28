@@ -6,6 +6,7 @@
 		Icon,
 		BackHomeLink,
 		DetailCta,
+		DocumentationCarousel,
 		FeatureRow,
 		JsonLd,
 		MarkdownArticle,
@@ -32,7 +33,11 @@
 		extractBlogOutline,
 		findAdjacentPosts
 	} from '$lib/features/blog';
-	import { formatDisplayDate, jsonLdString } from '$lib/data';
+	import {
+		formatDisplayDate,
+		jsonLdString,
+		resolvePrimaryThumbnail
+	} from '$lib/data';
 	import type { DetailItem, Post, Project, Service } from '$lib/data';
 
 	// kelas panel info kanan/kiri — dipakai berulang di halaman ini
@@ -57,6 +62,10 @@
 	const problem = $derived(project?.problem ?? '');
 	const solution = $derived(project?.solution ?? []);
 	const kpis = $derived(project?.kpis ?? []);
+	const galleryItems = $derived(
+		project?.gallery ?? service?.gallery ?? []
+	);
+	const headerThumbnail = $derived(resolvePrimaryThumbnail(item));
 	const sectionTitle = $derived(
 		service ? content.ui.detailWhatsIncluded : project ? content.ui.detailKeyHighlights : ''
 	);
@@ -134,24 +143,24 @@
 		<BackHomeLink href={langHref('/')} label={content.ui.detailBackHome} />
 
 		<header
-			class={item.thumbnail
+			class={headerThumbnail
 				? 'grid grid-cols-1 lg:grid-cols-12 lg:items-start lg:gap-x-12'
 				: 'w-full'}
 		>
-			<div class={item.thumbnail ? 'lg:col-span-7' : ''}>
+			<div class={headerThumbnail ? 'lg:col-span-7' : ''}>
 				<Eyebrow>{eyebrow}</Eyebrow>
 				<h1 class="mt-4 font-serif text-detail tracking-title">{item.title}</h1>
 			</div>
 
-			{#if item.thumbnail}
+			{#if headerThumbnail}
 				<div
 					class="aspect-art mt-8 overflow-hidden lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:mt-0"
 				>
-					<Thumb path={item.thumbnail} title={item.title} meta={badgeFor(item)} />
+					<Thumb path={headerThumbnail} title={item.title} meta={badgeFor(item)} />
 				</div>
 			{/if}
 
-			<div class={item.thumbnail ? 'lg:col-span-7' : ''}>
+			<div class={headerThumbnail ? 'lg:col-span-7' : ''}>
 				{#if tagline}
 					<p class="mt-6 max-w-xl text-body text-ink-mute lg:max-w-2xl">{tagline}</p>
 				{/if}
@@ -192,6 +201,15 @@
 				{/if}
 			</div>
 		</header>
+
+		{#if (project || service) && galleryItems.length > 0}
+			<DocumentationCarousel
+				items={galleryItems}
+				title={item.title}
+				heading={project ? content.ui.detailDocumentation : content.ui.detailServiceDocumentation}
+				subtitle={content.ui.detailDocumentationHint}
+			/>
+		{/if}
 
 		{#if post}
 			<div class="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
@@ -415,7 +433,7 @@
 							title={relatedItem.title}
 							sub={subFor(relatedItem)}
 							num={numFor(relatedItem, index)}
-							thumbnail={relatedItem.thumbnail}
+							thumbnail={resolvePrimaryThumbnail(relatedItem)}
 						/>
 					{/each}
 				</div>

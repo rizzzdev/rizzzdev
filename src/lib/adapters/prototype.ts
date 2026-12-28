@@ -9,6 +9,7 @@ import { InMemoryContactInquiryAdapter } from './in-memory-contact-inquiry.adapt
 import { InMemoryVisitAdapter } from './in-memory-visit.adapter';
 import { InMemoryAuditLogAdapter } from './in-memory-audit-log.adapter';
 import { InMemoryFileStorageAdapter } from './in-memory-file-storage.adapter';
+import { InMemoryMediaAdapter } from './in-memory-media.adapter';
 import { NoopCacheAdapter } from './noop-cache.adapter';
 
 import type { AuthenticationPort } from '$lib/modules/authentication';
@@ -22,6 +23,7 @@ import type { ContactInquiryPort } from '$lib/modules/contact-inquiries';
 import type { VisitPort } from '$lib/modules/visits';
 import type { AuditLogPort } from '$lib/modules/audit-logs';
 import type { FileStoragePort } from '$lib/modules/file-storage';
+import type { MediaPort } from '$lib/modules/media';
 import type { CachePort } from './noop-cache.adapter';
 
 export interface ApplicationAdapters {
@@ -36,6 +38,7 @@ export interface ApplicationAdapters {
 	visitAdapter: VisitPort;
 	auditLogAdapter: AuditLogPort;
 	fileStorageAdapter: FileStoragePort;
+	mediaAdapter: MediaPort;
 	cacheAdapter: CachePort;
 }
 
@@ -51,5 +54,6 @@ export const prototypeAdapters: ApplicationAdapters = {
 	visitAdapter: new InMemoryVisitAdapter(),
 	auditLogAdapter: new InMemoryAuditLogAdapter(),
 	fileStorageAdapter: new InMemoryFileStorageAdapter(),
+	mediaAdapter: new InMemoryMediaAdapter(),
 	cacheAdapter: new NoopCacheAdapter()
 };

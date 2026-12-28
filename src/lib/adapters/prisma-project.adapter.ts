@@ -1,5 +1,6 @@
 import { prisma, type Lang, type Project, type Prisma } from '$lib/db';
 import type { ValueLabelPair } from '$lib/data';
+import { toGalleryMediaArray, toInputJsonGallery } from '$lib/modules/shared';
 import type {
 	ProjectPort,
 	ProjectRecord,
@@ -64,6 +65,7 @@ function toProjectRecord(entity: Project): ProjectRecord {
 		githubUrl: entity.githubUrl,
 		related: toStringArray(entity.related),
 		thumbnailUrl: entity.thumbnailUrl,
+		gallery: toGalleryMediaArray(entity.gallery),
 		selected: entity.selected,
 		createdAt: entity.createdAt,
 		updatedAt: entity.updatedAt,
@@ -155,6 +157,7 @@ export class PrismaProjectAdapter implements ProjectPort {
 				githubUrl: projectInput.githubUrl ?? '',
 				related: projectInput.related ?? [],
 				thumbnailUrl: projectInput.thumbnailUrl ?? '',
+				gallery: toInputJsonGallery(projectInput.gallery),
 				selected: projectInput.selected ?? false,
 				createdBy: actorId
 			}
@@ -190,6 +193,9 @@ export class PrismaProjectAdapter implements ProjectPort {
 				...(projectInput.related !== undefined ? { related: projectInput.related } : {}),
 				...(projectInput.thumbnailUrl !== undefined
 					? { thumbnailUrl: projectInput.thumbnailUrl }
+					: {}),
+				...(projectInput.gallery !== undefined
+					? { gallery: toInputJsonGallery(projectInput.gallery) }
 					: {}),
 				...(projectInput.selected !== undefined ? { selected: projectInput.selected } : {}),
 				updatedBy: actorId

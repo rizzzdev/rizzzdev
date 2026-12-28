@@ -2,9 +2,18 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
+	import type { GalleryMediaItem } from '$lib/data';
 	import type { ProjectRecord } from '$lib/modules/projects';
 	import { DataTable } from '$lib/components/organisms';
-	import { CustomSelect, ImageUploadInput, PaginationControl, StringListInput, ValueLabelListInput, type ValueLabelItem } from '$lib/components/molecules';
+	import {
+		CustomSelect,
+		GalleryUploadInput,
+		ImageUploadInput,
+		PaginationControl,
+		StringListInput,
+		ValueLabelListInput,
+		type ValueLabelItem
+	} from '$lib/components/molecules';
 	import {
 		Badge,
 		Button,
@@ -32,6 +41,7 @@
 	let createCategory = $state('');
 	let createSelectedStacks = $state<string[]>([]);
 	let createThumbnailUrl = $state('');
+	let createGallery = $state<GalleryMediaItem[]>([]);
 	let createSolution = $state<string[]>([]);
 	let createKpis = $state<ValueLabelItem[]>([]);
 
@@ -39,6 +49,7 @@
 	let editCategory = $state('');
 	let editSelectedStacks = $state<string[]>([]);
 	let editThumbnailUrl = $state('');
+	let editGallery = $state<GalleryMediaItem[]>([]);
 	let editSolution = $state<string[]>([]);
 	let editKpis = $state<ValueLabelItem[]>([]);
 
@@ -74,6 +85,7 @@
 		createCategory = data.categories[0]?.slug ?? '';
 		createSelectedStacks = [];
 		createThumbnailUrl = '';
+		createGallery = [];
 		createSolution = [];
 		createKpis = [];
 		showCreateModal = true;
@@ -88,6 +100,9 @@
 		editCategory = projectRecord.category || '';
 		editSelectedStacks = projectRecord.stack ? [...projectRecord.stack] : [];
 		editThumbnailUrl = projectRecord.thumbnailUrl || '';
+		editGallery = projectRecord.gallery
+			? projectRecord.gallery.map((galleryItem) => ({ ...galleryItem }))
+			: [];
 		editSolution = projectRecord.solution ? [...projectRecord.solution] : [];
 		editKpis = projectRecord.kpis && projectRecord.kpis.length > 0
 			? projectRecord.kpis.map((item) => ({
@@ -196,6 +211,7 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Media</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Tahun</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Judul &amp; Kategori</th>
@@ -207,7 +223,32 @@
 		{/snippet}
 
 		{#snippet row(projectRecord)}
+			{@const previewThumb =
+				projectRecord.thumbnailUrl || projectRecord.gallery[0]?.url || ''}
 			<tr class="transition-colors hover:bg-surface-2/50">
+				<td class="px-4 py-3">
+					<div class="flex items-center gap-2">
+						<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
+							{#if previewThumb}
+								<img
+									src={previewThumb}
+									alt={projectRecord.title}
+									loading="lazy"
+									class="size-full object-cover"
+								/>
+							{:else}
+								<div class="flex size-full items-center justify-center text-ink-faint">
+									<Icon name="image" size={14} />
+								</div>
+							{/if}
+						</div>
+						{#if projectRecord.gallery.length > 0}
+							<span class="font-mono text-[10px] text-ink-mute">
+								+{projectRecord.gallery.length}
+							</span>
+						{/if}
+					</div>
+				</td>
 				<td class="px-4 py-3">
 					<Badge variant="outline" class="font-mono text-[10px] uppercase">
 						{projectRecord.lang}
@@ -421,6 +462,15 @@
 						placeholder="https://... atau klik Upload"
 					/>
 
+					<!-- Multi-Image Documentation Carousel Gallery -->
+					<GalleryUploadInput
+						name="gallery"
+						label="Galeri Dokumentasi Proyek (Carousel Client)"
+						bind:items={createGallery}
+						currentCoverUrl={createThumbnailUrl}
+						onSetCover={(coverUrl) => (createThumbnailUrl = coverUrl)}
+					/>
+
 					<!-- Multi-Select Tech Stacks Dropdown -->
 					<div class="flex flex-col gap-1.5">
 						<label for="create_project_stack" class="text-xs font-semibold text-ink">
@@ -613,6 +663,15 @@
 						name="thumbnailUrl"
 						bind:value={editThumbnailUrl}
 						label="Thumbnail / Cover Proyek"
+					/>
+
+					<!-- Multi-Image Documentation Carousel Gallery -->
+					<GalleryUploadInput
+						name="gallery"
+						label="Galeri Dokumentasi Proyek (Carousel Client)"
+						bind:items={editGallery}
+						currentCoverUrl={editThumbnailUrl}
+						onSetCover={(coverUrl) => (editThumbnailUrl = coverUrl)}
 					/>
 
 					<!-- Multi-Select Tech Stacks Dropdown -->

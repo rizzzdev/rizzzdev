@@ -7,4 +7,5 @@ export * from './contact';
 export * from './analytics';
 export * from './portfolio';
 export * from './blog';
+export * from './media';
 export * from './navigation';

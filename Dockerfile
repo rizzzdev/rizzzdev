@@ -26,8 +26,8 @@ RUN bun run build
 FROM oven/bun:1.4-alpine AS runner
 WORKDIR /app
 
-# Install curl for healthcheck and tzdata for Asia/Jakarta timezone alignment
-RUN apk add --no-cache curl tzdata
+# Install curl for healthcheck, tzdata for Asia/Jakarta timezone alignment, and vips for sharp WebP runtime
+RUN apk add --no-cache curl tzdata vips
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0

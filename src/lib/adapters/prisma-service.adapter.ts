@@ -1,5 +1,6 @@
 import { prisma, type Lang, type Service, type Prisma } from '$lib/db';
 import type { ValueLabelPair } from '$lib/data';
+import { toGalleryMediaArray, toInputJsonGallery } from '$lib/modules/shared';
 import type {
 	ServicePort,
 	ServiceRecord,
@@ -63,6 +64,7 @@ function toServiceRecord(entity: Service): ServiceRecord {
 		outcomes: toValueLabelPairArray(entity.outcomes),
 		related: toStringArray(entity.related),
 		thumbnailUrl: entity.thumbnailUrl,
+		gallery: toGalleryMediaArray(entity.gallery),
 		createdAt: entity.createdAt,
 		updatedAt: entity.updatedAt,
 		deletedAt: entity.deletedAt,
@@ -136,6 +138,7 @@ export class PrismaServiceAdapter implements ServicePort {
 				outcomes: toInputJsonPairs(serviceInput.outcomes),
 				related: serviceInput.related ?? [],
 				thumbnailUrl: serviceInput.thumbnailUrl ?? '',
+				gallery: toInputJsonGallery(serviceInput.gallery),
 				createdBy: actorId
 			}
 		});
@@ -173,6 +176,9 @@ export class PrismaServiceAdapter implements ServicePort {
 				...(serviceInput.related !== undefined ? { related: serviceInput.related } : {}),
 				...(serviceInput.thumbnailUrl !== undefined
 					? { thumbnailUrl: serviceInput.thumbnailUrl }
+					: {}),
+				...(serviceInput.gallery !== undefined
+					? { gallery: toInputJsonGallery(serviceInput.gallery) }
 					: {}),
 				updatedBy: actorId
 			}

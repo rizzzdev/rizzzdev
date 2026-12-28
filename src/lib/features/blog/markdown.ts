@@ -10,7 +10,8 @@ export type BlogBlock =
 	| { type: 'paragraph'; tokens: InlineToken[] }
 	| { type: 'list'; ordered: boolean; items: InlineToken[][] }
 	| { type: 'blockquote'; tokens: InlineToken[] }
-	| { type: 'code'; language: string; code: string };
+	| { type: 'code'; language: string; code: string }
+	| { type: 'image'; src: string; alt: string; caption: string };
 
 export interface BlogOutlineItem {
 	label: string;
@@ -36,6 +37,37 @@ export function slugifyHeading(headingText: string): string {
 		.replace(/[^a-z0-9\s-]/g, '')
 		.trim()
 		.replace(/\s+/g, '-');
+}
+
+/** Validasi URL tautan agar aman dari skema berbahaya seperti `javascript:`. */
+export function isSafeMarkdownImageSrc(rawSrc: string): boolean {
+	const trimmedSrc = rawSrc.trim();
+	if (!trimmedSrc || trimmedSrc.startsWith('#')) {
+		return false;
+	}
+	if (trimmedSrc.startsWith('/')) {
+		return true;
+	}
+	try {
+		const parsedUrl = new URL(trimmedSrc);
+		return parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:';
+	} catch {
+		return false;
+	}
+}
+
+export function buildMarkdownImageSnippet(
+	imageUrl: string,
+	altText: string,
+	captionText?: string
+): string {
+	const cleanAlt = altText.replace(/[\r\n[\]]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Article image';
+	const cleanUrl = imageUrl.trim();
+	const cleanCaption = captionText?.replace(/[\r\n"]+/g, ' ').replace(/\s+/g, ' ').trim() ?? '';
+	if (cleanCaption) {
+		return `![${cleanAlt}](${cleanUrl} "${cleanCaption}")`;
+	}
+	return `![${cleanAlt}](${cleanUrl})`;
 }
 
 /** Validasi URL tautan agar aman dari skema berbahaya seperti `javascript:`. */
@@ -159,6 +191,7 @@ export function parseInlineTokens(rawText: string): InlineToken[] {
 
 const ORDERED_ITEM_REGEX = /^\d+\.\s+(.*)$/;
 const UNORDERED_ITEM_REGEX = /^[-*]\s+(.*)$/;
+const IMAGE_BLOCK_REGEX = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)$/;
 
 /**
  * Parse array paragraf/blok (`Post.body`) menjadi daftar `BlogBlock` terstruktur.
@@ -203,6 +236,17 @@ export function parseBlogBlocks(rawBlocks: string[]): BlogBlock[] {
 				level: 2,
 				text: headingText,
 				id: slugifyHeading(headingText)
+			});
+			continue;
+		}
+
+		const imageMatch = trimmedBlock.match(IMAGE_BLOCK_REGEX);
+		if (imageMatch && isSafeMarkdownImageSrc(imageMatch[2])) {
+			parsedBlocks.push({
+				type: 'image',
+				alt: imageMatch[1].trim() || 'Article illustration',
+				src: imageMatch[2].trim(),
+				caption: imageMatch[3]?.trim() ?? ''
 			});
 			continue;
 		}
@@ -266,4 +310,23 @@ export function extractBlogOutline(rawBlocks: string[]): BlogOutlineItem[] {
 export function estimateReadingMinutes(rawBlocks: string[]): number {
 	const wordCount = rawBlocks.join(' ').split(/\s+/).filter(Boolean).length;
 	return Math.max(1, Math.ceil(wordCount / 200));
+}
+
+export interface MarkdownImageEntry {
+	url: string;
+	alt: string;
+	caption: string;
+}
+
+/** Ekstrak seluruh blok gambar valid dari konten Markdown artikel untuk Lightbox. */
+export function extractMarkdownImages(rawBlocks: string[]): MarkdownImageEntry[] {
+	return parseBlogBlocks(rawBlocks)
+		.filter(
+			(blockItem): blockItem is Extract<BlogBlock, { type: 'image' }> => blockItem.type === 'image'
+		)
+		.map((imageBlock) => ({
+			url: imageBlock.src,
+			alt: imageBlock.alt,
+			caption: imageBlock.caption
+		}));
 }

@@ -24,6 +24,7 @@ export function toFrontendProject(projectRecord: ProjectRecord): Project {
 		},
 		related: projectRecord.related,
 		thumbnail: projectRecord.thumbnailUrl || undefined,
+		gallery: projectRecord.gallery.length > 0 ? projectRecord.gallery : undefined,
 		selected: projectRecord.selected
 	};
 }
@@ -42,7 +43,8 @@ export function toFrontendService(serviceRecord: ServiceRecord): Service {
 		stack: serviceRecord.stack,
 		outcomes: serviceRecord.outcomes,
 		related: serviceRecord.related,
-		thumbnail: serviceRecord.thumbnailUrl || undefined
+		thumbnail: serviceRecord.thumbnailUrl || undefined,
+		gallery: serviceRecord.gallery.length > 0 ? serviceRecord.gallery : undefined
 	};
 }
 

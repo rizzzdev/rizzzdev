@@ -9,6 +9,7 @@ import { PrismaContactInquiryAdapter } from './prisma-contact-inquiry.adapter';
 import { PrismaVisitAdapter } from './prisma-visit.adapter';
 import { PrismaAuditLogAdapter } from './prisma-audit-log.adapter';
 import { DiskFileStorageAdapter } from './disk-file-storage.adapter';
+import { PrismaMediaAdapter } from './prisma-media.adapter';
 import { RedisCacheAdapter } from './redis-cache.adapter';
 import type { ApplicationAdapters } from './prototype';
 
@@ -24,5 +25,6 @@ export const productionAdapters: ApplicationAdapters = {
 	visitAdapter: new PrismaVisitAdapter(),
 	auditLogAdapter: new PrismaAuditLogAdapter(),
 	fileStorageAdapter: new DiskFileStorageAdapter(),
+	mediaAdapter: new PrismaMediaAdapter(),
 	cacheAdapter: new RedisCacheAdapter()
 };

@@ -2,28 +2,36 @@
 	import { resolve } from '$app/paths';
 	import { Icon, Badge, ProjectArt, Thumb } from '$lib/components';
 	import { content, hrefFor, projectCategoryName } from '$lib/features/cms';
-	import type { Project } from '$lib/data';
+	import { resolvePrimaryThumbnail, type Project } from '$lib/data';
 
 	let { project, delay = 0 }: { project: Project; delay?: number } = $props();
 
 	const detailHref = $derived(resolve(hrefFor(project)));
-	const hasThumbnail = $derived(Boolean(project.thumbnail));
+	const primaryThumbnail = $derived(resolvePrimaryThumbnail(project));
+	const galleryCount = $derived(project.gallery?.length ?? 0);
 </script>
 
 <article class="group card-lift card flex flex-col" data-reveal data-reveal-delay={delay}>
 	<a
-		class="work-art aspect-art"
+		class="work-art aspect-art relative"
 		href={detailHref}
 		aria-label={`${project.title} — view case study`}
 	>
-		{#if hasThumbnail}
+		{#if primaryThumbnail}
 			<Thumb
-				path={project.thumbnail}
+				path={primaryThumbnail}
 				title={project.title}
 				meta={projectCategoryName(project.category)}
 			/>
 		{:else}
 			<ProjectArt slug={project.slug} />
+		{/if}
+		{#if galleryCount > 1}
+			<span
+				class="absolute right-3 bottom-3 border border-line bg-base/85 px-2 py-0.5 font-mono text-[10px] tracking-wider text-ink uppercase backdrop-blur-sm"
+			>
+				{galleryCount} slides
+			</span>
 		{/if}
 	</a>
 	<div class="flex flex-1 flex-col gap-4 p-6">

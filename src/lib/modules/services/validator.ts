@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { galleryMediaItemSchema } from '$lib/modules/shared/gallery';
 
 export const createServiceSchema = z.object({
 	lang: z.enum(['EN', 'ID']).default('EN'),
@@ -12,6 +13,7 @@ export const createServiceSchema = z.object({
 	tagline: z.string().default(''),
 	blurb: z.string().default(''),
 	thumbnailUrl: z.string().default(''),
+	gallery: z.array(galleryMediaItemSchema).default([]),
 	stack: z.array(z.string()).default([]),
 	deliverables: z.array(z.string()).default([]),
 	features: z

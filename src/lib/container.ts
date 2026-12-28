@@ -11,6 +11,7 @@ import { ContactInquiryRepository, ContactInquiryService } from '$lib/modules/co
 import { VisitRepository, VisitService } from '$lib/modules/visits';
 import { AuditLogRepository, AuditLogService } from '$lib/modules/audit-logs';
 import { FileStorageRepository, FileStorageService } from '$lib/modules/file-storage';
+import { MediaRepository, MediaService } from '$lib/modules/media';
 
 // 1-Line Swappable Adapters Configuration (productionAdapters / prototypeAdapters)
 const currentAdapters = productionAdapters;
@@ -33,6 +34,7 @@ const contactInquiryRepository = new ContactInquiryRepository(
 const visitRepository = new VisitRepository(currentAdapters.visitAdapter);
 const auditLogRepository = new AuditLogRepository(currentAdapters.auditLogAdapter);
 const fileStorageRepository = new FileStorageRepository(currentAdapters.fileStorageAdapter);
+const mediaRepository = new MediaRepository(currentAdapters.mediaAdapter);
 
 // Services
 export const authenticationService = new AuthenticationService(authenticationRepository);
@@ -46,6 +48,7 @@ export const contactInquiryService = new ContactInquiryService(contactInquiryRep
 export const visitService = new VisitService(visitRepository);
 export const auditLogService = new AuditLogService(auditLogRepository);
 export const fileStorageService = new FileStorageService(fileStorageRepository);
+export const mediaService = new MediaService(mediaRepository);
 
 export const container = {
 	authenticationService,
@@ -59,6 +62,7 @@ export const container = {
 	visitService,
 	auditLogService,
 	fileStorageService,
+	mediaService,
 	cacheAdapter: currentAdapters.cacheAdapter
 };
 

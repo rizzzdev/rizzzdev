@@ -6,12 +6,16 @@ export { getActiveConfirm, requestConfirm, settleConfirm } from './confirm-reque
 export { default as CustomSelect } from './custom-select.svelte';
 export type { CustomSelectOption } from './custom-select.types';
 export { default as DetailCta } from './detail-cta.svelte';
+export { default as DocumentationCarousel } from './documentation-carousel.svelte';
 export { default as EmptyStateCard } from './empty-state-card.svelte';
 export { default as ErrorAlert } from './error-alert.svelte';
 export { default as FeatureRow } from './feature-row.svelte';
+export { default as GalleryUploadInput } from './gallery-upload-input.svelte';
+export { default as ImageLightboxModal } from './image-lightbox-modal.svelte';
 export { default as InquiryTable } from './inquiry-table.svelte';
 export { default as ImageUploadInput } from './image-upload-input.svelte';
 export { default as MarkdownArticle } from './markdown-article.svelte';
+export { default as MediaLibraryPicker } from './media-library-picker.svelte';
 export { default as PaginationControl } from './pagination-control.svelte';
 export { default as ProjectArt } from './project-art.svelte';
 export { default as RelatedCard } from './related-card.svelte';

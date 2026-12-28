@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Eyebrow, BackHomeLink, RelatedCard } from '$lib/components';
 	import { content, hrefFor, langHref, subFor, badgeFor } from '$lib/features/cms';
-	import type { DetailItem } from '$lib/data';
+	import { resolvePrimaryThumbnail, type DetailItem } from '$lib/data';
 
 	let {
 		eyebrow,
@@ -42,7 +42,7 @@
 							sub={subFor(item)}
 							badge={badgeFor(item)}
 							year={'year' in item ? item.year : undefined}
-							thumbnail={item.thumbnail}
+							thumbnail={resolvePrimaryThumbnail(item)}
 						/>
 					{/each}
 				</div>

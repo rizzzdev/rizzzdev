@@ -15,3 +15,4 @@ export { idLanding } from './id-landing';
 export { techStacks, postCategories, projectCategories } from './master';
 export type { MasterItem } from './master';
 export * from './types';
+export { extractFirstMarkdownImageUrl, resolvePrimaryThumbnail } from './media-helpers';

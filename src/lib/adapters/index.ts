@@ -9,6 +9,7 @@ export * from './in-memory-contact-inquiry.adapter';
 export * from './in-memory-visit.adapter';
 export * from './in-memory-audit-log.adapter';
 export * from './in-memory-file-storage.adapter';
+export * from './in-memory-media.adapter';
 export * from './noop-cache.adapter';
 export * from './prototype';
 
@@ -23,5 +24,6 @@ export * from './prisma-contact-inquiry.adapter';
 export * from './prisma-visit.adapter';
 export * from './prisma-audit-log.adapter';
 export * from './disk-file-storage.adapter';
+export * from './prisma-media.adapter';
 export * from './redis-cache.adapter';
 export * from './production';

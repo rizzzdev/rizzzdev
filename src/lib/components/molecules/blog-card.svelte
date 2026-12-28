@@ -3,18 +3,23 @@
 	import { Icon, Badge, Thumb } from '$lib/components';
 	import { content, hrefFor, lang, postCategoryName } from '$lib/features/cms';
 	import { estimateReadingMinutes } from '$lib/features/blog';
-	import { formatDisplayDate, type Post } from '$lib/data';
+	import {
+		formatDisplayDate,
+		resolvePrimaryThumbnail,
+		type Post
+	} from '$lib/data';
 
 	let { post, delay = 0 }: { post: Post; delay?: number } = $props();
 
 	const href = $derived(resolve(hrefFor(post)));
 	const formattedDate = $derived(formatDisplayDate(post.date, lang.value));
 	const readingMinutes = $derived(estimateReadingMinutes(post.body));
+	const primaryThumbnail = $derived(resolvePrimaryThumbnail(post));
 </script>
 
 <article class="card-lift group card flex flex-col" data-reveal data-reveal-delay={delay}>
 	<a class="aspect-art block overflow-hidden" {href} aria-label={post.title}>
-		<Thumb path={post.thumbnail} title={post.title} meta={postCategoryName(post.category)} />
+		<Thumb path={primaryThumbnail} title={post.title} meta={postCategoryName(post.category)} />
 	</a>
 	<div class="flex flex-col gap-4 p-6">
 		<div class="flex items-center justify-between gap-3">

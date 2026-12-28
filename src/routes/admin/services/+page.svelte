@@ -2,9 +2,16 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
+	import type { GalleryMediaItem } from '$lib/data';
 	import type { ServiceRecord } from '$lib/modules/services';
 	import { DataTable } from '$lib/components/organisms';
-	import { CustomSelect, ImageUploadInput, PaginationControl, StringListInput } from '$lib/components/molecules';
+	import {
+		CustomSelect,
+		GalleryUploadInput,
+		ImageUploadInput,
+		PaginationControl,
+		StringListInput
+	} from '$lib/components/molecules';
 	import {
 		Badge,
 		Button,
@@ -31,12 +38,14 @@
 	let createLanguage = $state('EN');
 	let createSelectedStacks = $state<string[]>([]);
 	let createThumbnailUrl = $state('');
+	let createGallery = $state<GalleryMediaItem[]>([]);
 	let createDeliverables = $state<string[]>([]);
 	let createFeatures = $state<string[]>([]);
 
 	// Edit form reactive states
 	let editSelectedStacks = $state<string[]>([]);
 	let editThumbnailUrl = $state('');
+	let editGallery = $state<GalleryMediaItem[]>([]);
 	let editDeliverables = $state<string[]>([]);
 	let editFeatures = $state<string[]>([]);
 
@@ -64,6 +73,7 @@
 		createLanguage = 'EN';
 		createSelectedStacks = [];
 		createThumbnailUrl = '';
+		createGallery = [];
 		createDeliverables = [];
 		createFeatures = [];
 		showCreateModal = true;
@@ -77,6 +87,9 @@
 		selectedEditService = serviceRecord;
 		editSelectedStacks = serviceRecord.stack ? [...serviceRecord.stack] : [];
 		editThumbnailUrl = serviceRecord.thumbnailUrl || '';
+		editGallery = serviceRecord.gallery
+			? serviceRecord.gallery.map((galleryItem) => ({ ...galleryItem }))
+			: [];
 		editDeliverables = serviceRecord.deliverables ? [...serviceRecord.deliverables] : [];
 		editFeatures = serviceRecord.features
 			? serviceRecord.features.map((item) => (typeof item === 'string' ? item : item.label))
@@ -156,6 +169,7 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Media</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">No</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Judul &amp; Ringkasan</th>
@@ -166,7 +180,32 @@
 		{/snippet}
 
 		{#snippet row(serviceRecord)}
+			{@const previewThumb =
+				serviceRecord.thumbnailUrl || serviceRecord.gallery[0]?.url || ''}
 			<tr class="transition-colors hover:bg-surface-2/50">
+				<td class="px-4 py-3">
+					<div class="flex items-center gap-2">
+						<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
+							{#if previewThumb}
+								<img
+									src={previewThumb}
+									alt={serviceRecord.title}
+									loading="lazy"
+									class="size-full object-cover"
+								/>
+							{:else}
+								<div class="flex size-full items-center justify-center text-ink-faint">
+									<Icon name="image" size={14} />
+								</div>
+							{/if}
+						</div>
+						{#if serviceRecord.gallery.length > 0}
+							<span class="font-mono text-[10px] text-ink-mute">
+								+{serviceRecord.gallery.length}
+							</span>
+						{/if}
+					</div>
+				</td>
 				<td class="px-4 py-3 font-mono text-xs text-ink-mute">
 					{serviceRecord.num || serviceRecord.sortOrder}
 				</td>
@@ -329,6 +368,15 @@
 						placeholder="https://... atau klik Upload"
 					/>
 
+					<!-- Multi-Image Gallery untuk Services -->
+					<GalleryUploadInput
+						name="gallery"
+						label="Galeri Visual Layanan (Multi-Gambar)"
+						bind:items={createGallery}
+						currentCoverUrl={createThumbnailUrl}
+						onSetCover={(coverUrl) => (createThumbnailUrl = coverUrl)}
+					/>
+
 					<!-- Multi-Select Tech Stacks Dropdown -->
 					<div class="flex flex-col gap-1.5">
 						<label for="create_stack" class="text-xs font-semibold text-ink">
@@ -485,6 +533,15 @@
 						name="thumbnailUrl"
 						bind:value={editThumbnailUrl}
 						label="Thumbnail / Icon Layanan"
+					/>
+
+					<!-- Multi-Image Gallery untuk Services -->
+					<GalleryUploadInput
+						name="gallery"
+						label="Galeri Visual Layanan (Multi-Gambar)"
+						bind:items={editGallery}
+						currentCoverUrl={editThumbnailUrl}
+						onSetCover={(coverUrl) => (editThumbnailUrl = coverUrl)}
 					/>
 
 					<!-- Multi-Select Tech Stacks Dropdown -->

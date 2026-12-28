@@ -9,6 +9,7 @@ const rateLimitStorage: Map<string, SlidingWindowRateLimitRecord> = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 menit
 const MAX_REQUESTS_PER_WINDOW = 120;
 const MAX_AUTH_REQUESTS_PER_WINDOW = 20;
+const MAX_UPLOAD_REQUESTS_PER_WINDOW = 30;
 
 function cleanupStaleRateLimitRecords(): void {
 	const currentTimestamp = Date.now();
@@ -29,10 +30,14 @@ function checkRateLimit(clientIpAddress: string, requestedPath: string): boolean
 
 	const isAuthEndpoint =
 		requestedPath.startsWith('/auth') || requestedPath.startsWith('/api/v1/auth');
+	const isUploadEndpoint = requestedPath.startsWith('/api/uploads');
 	const maxAllowedRequests = isAuthEndpoint
 		? MAX_AUTH_REQUESTS_PER_WINDOW
-		: MAX_REQUESTS_PER_WINDOW;
-	const rateLimitKey = `${clientIpAddress}:${isAuthEndpoint ? 'auth' : 'general'}`;
+		: isUploadEndpoint
+			? MAX_UPLOAD_REQUESTS_PER_WINDOW
+			: MAX_REQUESTS_PER_WINDOW;
+	const rateLimitBucket = isAuthEndpoint ? 'auth' : isUploadEndpoint ? 'upload' : 'general';
+	const rateLimitKey = `${clientIpAddress}:${rateLimitBucket}`;
 
 	const currentTimestamp = Date.now();
 	const existingRecord = rateLimitStorage.get(rateLimitKey);
@@ -90,9 +95,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.adminSession = null;
 	}
 
-	// 3. Route Access Guard untuk halaman /admin/*
+	// 3. Route Access Guard untuk halaman /admin/* dan API media/uploads
 	if (requestedPath.startsWith('/admin') && !event.locals.adminSession) {
 		throw redirect(303, '/auth/login');
+	}
+
+	if (
+		(requestedPath.startsWith('/api/uploads') || requestedPath.startsWith('/api/media')) &&
+		!event.locals.adminSession
+	) {
+		return new Response(JSON.stringify({ message: 'Unauthorized. Silakan login terlebih dahulu.' }), {
+			status: 401,
+			headers: {
+				'Content-Type': 'application/json; charset=utf-8'
+			}
+		});
 	}
 
 	const response = await resolve(event);

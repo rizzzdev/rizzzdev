@@ -33,6 +33,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			],
 			related: ['frontend-architecture', 'performance-optimization'],
 			thumbnailUrl: '/assets/services/web-apps.webp',
+			gallery: [],
 			createdAt: new Date('2026-01-01T00:00:00Z'),
 			updatedAt: new Date('2026-01-01T00:00:00Z'),
 			deletedAt: null,
@@ -63,6 +64,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			],
 			related: ['arsitektur-frontend', 'optimasi-performa'],
 			thumbnailUrl: '/assets/services/web-apps.webp',
+			gallery: [],
 			createdAt: new Date('2026-01-01T00:00:00Z'),
 			updatedAt: new Date('2026-01-01T00:00:00Z'),
 			deletedAt: null,
@@ -93,6 +95,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			],
 			related: ['custom-web-applications'],
 			thumbnailUrl: '/assets/services/design-systems.webp',
+			gallery: [],
 			createdAt: new Date('2026-01-01T00:00:00Z'),
 			updatedAt: new Date('2026-01-01T00:00:00Z'),
 			deletedAt: null,
@@ -123,6 +126,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			],
 			related: ['aplikasi-web-kustom'],
 			thumbnailUrl: '/assets/services/design-systems.webp',
+			gallery: [],
 			createdAt: new Date('2026-01-01T00:00:00Z'),
 			updatedAt: new Date('2026-01-01T00:00:00Z'),
 			deletedAt: null,
@@ -178,6 +182,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			outcomes: input.outcomes ?? [],
 			related: input.related ?? [],
 			thumbnailUrl: input.thumbnailUrl ?? '',
+			gallery: input.gallery ?? [],
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			deletedAt: null,
@@ -221,6 +226,7 @@ export class InMemoryServiceAdapter implements ServicePort {
 			related: input.related ?? existingRecord.related,
 			thumbnailUrl:
 				input.thumbnailUrl !== undefined ? input.thumbnailUrl : existingRecord.thumbnailUrl,
+			gallery: input.gallery !== undefined ? input.gallery : existingRecord.gallery,
 			updatedAt: new Date(),
 			updatedBy: actorId
 		};
