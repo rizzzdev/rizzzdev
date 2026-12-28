@@ -26,7 +26,7 @@
 			<ProjectArt slug={project.slug} />
 		{/if}
 	</a>
-	<div class="flex flex-col gap-4 p-6">
+	<div class="flex flex-1 flex-col gap-4 p-6">
 		<div class="flex items-center justify-between gap-3">
 			<span class="font-mono text-meta tracking-mono text-ink-mute">{project.year}</span>
 			<Badge pill>{projectCategoryName(project.category)}</Badge>

@@ -30,7 +30,7 @@ export const siteShared: SiteIdentity = {
 	socials: [
 		{ label: 'GitHub', href: 'https://github.com/rizzzdev', icon: 'github' },
 		{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/rizzzdev', icon: 'linkedin' },
-		{ label: 'Instagram', href: 'https://www.instagram.com/rizzzdev', icon: 'instagram' },
+		{ label: 'Instagram', href: 'https://www.instagram.com/rizzz.dev', icon: 'instagram' },
 		{ label: 'Email', href: 'mailto:rizzzzzdev@gmail.com', icon: 'mail' }
 	]
 };
