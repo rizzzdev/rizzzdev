@@ -80,7 +80,7 @@
 				<h1 class="section-title">
 					{content.site.name} — <em>CV</em>
 				</h1>
-				<p class="cv-hint mt-4 max-w-xl text-ink-mute">{content.ui.cvSelectionHint}</p>
+				<p class="cv-hint mt-4 max-w-xl text-ink-mute lg:max-w-2xl">{content.ui.cvSelectionHint}</p>
 			</div>
 			<div class="cv-toolbar flex flex-wrap items-center gap-4">
 				<Button href="/" variant="ghost">{content.ui.cvBackToSite}</Button>

@@ -22,13 +22,13 @@
 	<div class="container-lux">
 		<BackHomeLink href={langHref('/')} label={content.ui.indexBackHome} />
 
-		<header class="max-w-3xl">
+		<header class="w-full">
 			<Eyebrow>{eyebrow}</Eyebrow>
 			<h1 class="mt-4 font-serif text-detail tracking-title">
 				{heading}
 				{#if emphasis}<em>{emphasis}</em>{/if}.
 			</h1>
-			<p class="mt-6 max-w-xl text-body text-ink-mute">{tagline}</p>
+			<p class="mt-6 max-w-xl text-body text-ink-mute lg:max-w-2xl">{tagline}</p>
 		</header>
 
 		{#each groups as group (group.title)}

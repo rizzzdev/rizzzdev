@@ -7,7 +7,7 @@
 	id="top"
 	class="hero-grid relative flex min-h-svh flex-col items-center overflow-hidden pt-32 pb-24 text-center md:pb-0"
 >
-	<div class="container-lux relative z-10 my-auto w-full max-w-4xl">
+	<div class="container-lux relative z-10 my-auto w-full">
 		<div data-reveal>
 			<StatusBadge>{content.copy.heroBadge}</StatusBadge>
 		</div>

@@ -99,22 +99,7 @@ html.theme-switching *::after {
 		transform 0.3s ease !important;
 }
 
-/* responsive container width */
-@media (min-width: 1024px) {
-	:root {
-		--container: 1152px;
-	}
-}
-@media (min-width: 1280px) {
-	:root {
-		--container: 1280px;
-	}
-}
-@media (min-width: 1920px) {
-	:root {
-		--container: 1408px;
-	}
-}
+/* responsive container width — full-width across devices */
 
 /* ============================================================
    TAILWIND THEME — semantic tokens → utilities
@@ -294,6 +279,21 @@ html.theme-switching *::after {
 	@media (min-width: 640px) {
 		.container-lux {
 			padding-inline: 24px;
+		}
+	}
+	@media (min-width: 1024px) {
+		.container-lux {
+			padding-inline: 32px;
+		}
+	}
+	@media (min-width: 1280px) {
+		.container-lux {
+			padding-inline: 48px;
+		}
+	}
+	@media (min-width: 1920px) {
+		.container-lux {
+			padding-inline: 64px;
 		}
 	}
 

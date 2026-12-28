@@ -102,7 +102,7 @@
 				<h3 class="font-serif text-intro">
 					<CopyText text={content.copy.contactIntro} />
 				</h3>
-				<p class="mt-4 max-w-md text-ink-mute">{content.copy.contactIntroBody}</p>
+				<p class="mt-4 max-w-md text-ink-mute lg:max-w-xl">{content.copy.contactIntroBody}</p>
 
 				<a
 					href={`mailto:${content.site.email}`}

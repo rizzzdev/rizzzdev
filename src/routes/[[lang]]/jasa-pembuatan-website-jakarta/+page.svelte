@@ -59,7 +59,7 @@
 <section
 	class="hero-grid relative flex min-h-svh flex-col items-center overflow-hidden pt-32 pb-24 text-center"
 >
-	<div class="container-lux relative z-10 my-auto w-full max-w-4xl">
+	<div class="container-lux relative z-10 my-auto w-full">
 		<div data-reveal>
 			<StatusBadge>{data.badge}</StatusBadge>
 		</div>
@@ -95,7 +95,9 @@
 <section class="section">
 	<div class="container-lux">
 		<Eyebrow>02 — {data.sectionServices}</Eyebrow>
-		<p class="mt-6 max-w-xl text-body text-ink-mute" data-reveal>{data.servicesIntro}</p>
+		<p class="mt-6 max-w-xl text-body text-ink-mute lg:max-w-2xl" data-reveal>
+			{data.servicesIntro}
+		</p>
 		<div class="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal data-reveal-delay={120}>
 			{#each data.services as service (service.num)}
 				<article class="card flex flex-col gap-4 p-8">

@@ -3,8 +3,10 @@
 </script>
 
 <div class="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-0">
-	<b class="font-mono text-outline-sm whitespace-nowrap">{value}</b>
-	<span class="text-right font-mono text-micro font-medium tracking-label text-ink-mute uppercase">
+	<b class="font-mono text-outline-sm leading-snug">{value}</b>
+	<span
+		class="shrink-0 text-right font-mono text-micro font-medium tracking-label text-ink-mute uppercase"
+	>
 		{label}
 	</span>
 </div>

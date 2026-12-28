@@ -17,11 +17,11 @@
 					<CopyText text={content.copy.aboutPhilosophy} />
 				</p>
 
-				<p class="mt-6 max-w-md text-ink" data-reveal data-reveal-delay={260}>
+				<p class="mt-6 max-w-md text-ink lg:max-w-2xl" data-reveal data-reveal-delay={260}>
 					{content.copy.aboutIntro}
 				</p>
 
-				<p class="mt-4 max-w-md text-ink-mute" data-reveal data-reveal-delay={320}>
+				<p class="mt-4 max-w-md text-ink-mute lg:max-w-2xl" data-reveal data-reveal-delay={320}>
 					{content.copy.aboutBody}
 				</p>
 
