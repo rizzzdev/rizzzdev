@@ -1,10 +1,11 @@
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
 import type { PostFaqItem } from './types';
 
 export interface CreatePostInput {
 	lang: Lang;
 	slug: string;
 	sortOrder?: number;
+	status?: PostStatus;
 	category?: string;
 	date?: string;
 	title: string;

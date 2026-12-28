@@ -11,6 +11,7 @@ export { default as ErrorAlert } from './error-alert.svelte';
 export { default as FeatureRow } from './feature-row.svelte';
 export { default as InquiryTable } from './inquiry-table.svelte';
 export { default as ImageUploadInput } from './image-upload-input.svelte';
+export { default as MarkdownArticle } from './markdown-article.svelte';
 export { default as PaginationControl } from './pagination-control.svelte';
 export { default as ProjectArt } from './project-art.svelte';
 export { default as RelatedCard } from './related-card.svelte';

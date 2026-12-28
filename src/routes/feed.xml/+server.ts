@@ -1,38 +1,27 @@
-import { site, toIsoDate, posts } from '$lib/data';
+import { site, posts as fallbackPosts } from '$lib/data';
+import { postService } from '$lib/container';
+import { toFrontendPost } from '$lib/modules/shared';
+import { buildRssFeedXml } from '$lib/features/blog';
 
-export const prerender = true;
+// RSS feed DINAMIS per-request dari database (fallback ke data bundle bila DB unavailable).
+export const prerender = false;
 
-const escapeXml = (value: string) =>
-	value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export async function GET(): Promise<Response> {
+	let feedPosts = fallbackPosts;
+	try {
+		const activePosts = await postService.listPublishedPosts('EN');
+		if (activePosts.length > 0) {
+			feedPosts = activePosts.map(toFrontendPost);
+		}
+	} catch (errorInstance: unknown) {
+		console.error('RSS feed fallback to static bundle due to error:', errorInstance);
+	}
 
-export function GET(): Response {
-	const base = site.domain;
-	const items = posts
-		.map((post) => {
-			const iso = toIsoDate(post.date);
-			const pubDate = iso ? new Date(`${iso}T00:00:00Z`).toUTCString() : '';
-			return `    <item>
-      <title>${escapeXml(post.title)}</title>
-      <link>${base}/blog/${post.slug}</link>
-      <guid isPermaLink="true">${base}/blog/${post.slug}</guid>
-      <description>${escapeXml(post.excerpt)}</description>
-      ${pubDate ? `<pubDate>${pubDate}</pubDate>` : ''}
-    </item>`;
-		})
-		.join('\n');
-	const body = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
-  <channel>
-    <title>${escapeXml(site.name)} — Blog</title>
-    <link>${base}/blog</link>
-    <description>${escapeXml(site.description)}</description>
-    <language>en</language>
-    <atom:link href="${base}/feed.xml" rel="self" type="application/rss+xml" />
-${items}
-  </channel>
-</rss>
-`;
+	const body = buildRssFeedXml(feedPosts, site);
 	return new Response(body, {
-		headers: { 'content-type': 'application/xml; charset=utf-8' }
+		headers: {
+			'content-type': 'application/xml; charset=utf-8',
+			'cache-control': 's-maxage=3600, stale-while-revalidate=86400'
+		}
 	});
 }

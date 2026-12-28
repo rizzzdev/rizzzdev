@@ -1,4 +1,4 @@
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
 import type { PostPort, PostRecord, CreatePostInput, UpdatePostInput } from '$lib/modules/posts';
 
 export class InMemoryPostAdapter implements PostPort {
@@ -8,6 +8,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: 'EN',
 			slug: 'building-zero-latency-web-apps-with-bun-sveltekit',
 			sortOrder: 1,
+			status: 'PUBLISHED',
 			category: 'performance',
 			date: '2026-03-01',
 			title: 'Building Zero-Latency Web Applications with Bun and SvelteKit 2',
@@ -37,6 +38,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: 'ID',
 			slug: 'membangun-aplikasi-web-performa-tinggi-bun-sveltekit',
 			sortOrder: 1,
+			status: 'PUBLISHED',
 			category: 'performance',
 			date: '2026-03-01',
 			title: 'Membangun Aplikasi Web Berperforma Tinggi dengan Bun dan SvelteKit 2',
@@ -66,6 +68,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: 'EN',
 			slug: 'clean-architecture-in-svelte-5',
 			sortOrder: 2,
+			status: 'PUBLISHED',
 			category: 'architecture',
 			date: '2026-02-15',
 			title: 'Clean Hexagonal Architecture in Modern Svelte 5',
@@ -94,6 +97,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: 'ID',
 			slug: 'arsitektur-bersih-frontend',
 			sortOrder: 2,
+			status: 'PUBLISHED',
 			category: 'architecture',
 			date: '2026-02-15',
 			title: 'Penerapan Clean Architecture pada Aplikasi Svelte 5 Modern',
@@ -119,13 +123,18 @@ export class InMemoryPostAdapter implements PostPort {
 		}
 	];
 
-	async listActive(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
+	async listActive(
+		targetLanguage?: Lang,
+		categorySlug?: string,
+		statusFilter?: PostStatus
+	): Promise<PostRecord[]> {
 		return this.records
 			.filter((recordItem) => {
 				const isNotDeleted = recordItem.deletedAt === null;
 				const matchesLanguage = targetLanguage ? recordItem.lang === targetLanguage : true;
 				const matchesCategory = categorySlug ? recordItem.category === categorySlug : true;
-				return isNotDeleted && matchesLanguage && matchesCategory;
+				const matchesStatus = statusFilter ? recordItem.status === statusFilter : true;
+				return isNotDeleted && matchesLanguage && matchesCategory && matchesStatus;
 			})
 			.sort((firstRecord, secondRecord) => firstRecord.sortOrder - secondRecord.sortOrder);
 	}
@@ -154,6 +163,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: input.lang,
 			slug: input.slug,
 			sortOrder: input.sortOrder ?? this.records.length + 1,
+			status: input.status ?? 'PUBLISHED',
 			category: input.category ?? '',
 			date: input.date ?? new Date().toISOString().split('T')[0],
 			title: input.title,
@@ -188,6 +198,7 @@ export class InMemoryPostAdapter implements PostPort {
 			lang: input.lang ?? existingRecord.lang,
 			slug: input.slug ?? existingRecord.slug,
 			sortOrder: input.sortOrder !== undefined ? input.sortOrder : existingRecord.sortOrder,
+			status: input.status !== undefined ? input.status : existingRecord.status,
 			category: input.category !== undefined ? input.category : existingRecord.category,
 			date: input.date !== undefined ? input.date : existingRecord.date,
 			title: input.title ?? existingRecord.title,

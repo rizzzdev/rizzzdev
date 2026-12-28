@@ -32,6 +32,11 @@ enum InquiryStatus {
   REPLIED
 }
 
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+}
+
 enum VisitSource {
   DIRECT
   SEARCH
@@ -230,29 +235,31 @@ model Project {
 }
 
 model Post {
-  id           String    @id @default(cuid())
-  lang         Lang      @default(EN)
+  id           String     @id @default(cuid())
+  lang         Lang       @default(EN)
   slug         String
-  sortOrder    Int       @default(0) @map("sort_order")
-  category     String    @default("") // slug referensi PostCategory
-  date         String    @default("")
-  title        String    @default("")
-  excerpt      String    @default("")
-  body         Json      @default("[]")
-  faq          Json      @default("[]")
-  related      Json      @default("[]")
-  thumbnailUrl String    @default("") @map("thumbnail_url")
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
-  createdBy    String?   @map("created_by")
-  updatedBy    String?   @map("updated_by")
-  deletedBy    String?   @map("deleted_by")
+  sortOrder    Int        @default(0) @map("sort_order")
+  status       PostStatus @default(PUBLISHED)
+  category     String     @default("") // slug referensi PostCategory
+  date         String     @default("")
+  title        String     @default("")
+  excerpt      String     @default("")
+  body         Json       @default("[]")
+  faq          Json       @default("[]")
+  related      Json       @default("[]")
+  thumbnailUrl String     @default("") @map("thumbnail_url")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
+  createdBy    String?    @map("created_by")
+  updatedBy    String?    @map("updated_by")
+  deletedBy    String?    @map("deleted_by")
 
   // Note: Partial Unique Index executed via SQL migration in Stage 3:
   // CREATE UNIQUE INDEX posts_lang_slug_active_idx ON posts (lang, slug) WHERE deleted_at IS NULL;
   @@index([deletedAt])
   @@index([lang, sortOrder])
+  @@index([lang, status, sortOrder])
   @@map("posts")
 }
 

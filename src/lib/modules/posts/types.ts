@@ -1,4 +1,6 @@
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
+
+export type { PostStatus };
 
 export interface PostFaqItem {
 	q: string;
@@ -10,6 +12,7 @@ export interface PostRecord {
 	lang: Lang;
 	slug: string;
 	sortOrder: number;
+	status: PostStatus;
 	category: string;
 	date: string;
 	title: string;

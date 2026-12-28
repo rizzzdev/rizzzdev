@@ -29,11 +29,22 @@ export const site: SiteConfig = {
 export const jsonLdString = (data: object): string => JSON.stringify(data).replace(/</g, '\\u003c');
 
 /**
- * Convert display dates ("Mar 2026", "2025") to ISO-8601 ("2026-03-01").
+ * Convert display dates ("2026-03-01", "Mar 2026", "2025") to ISO-8601 ("2026-03-01").
  * Returns an empty string when the value can't be parsed — callers can then
  * omit the field entirely instead of emitting invalid structured data.
  */
 export function toIsoDate(display: string): string {
+	const trimmedDisplay = display.trim();
+	const isoDateMatch = trimmedDisplay.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+	if (isoDateMatch) {
+		const monthNum = Number(isoDateMatch[2]);
+		const dayNum = Number(isoDateMatch[3]);
+		if (monthNum >= 1 && monthNum <= 12 && dayNum >= 1 && dayNum <= 31) {
+			return trimmedDisplay;
+		}
+		return '';
+	}
+
 	const months: Record<string, string> = {
 		jan: '01',
 		feb: '02',
@@ -48,13 +59,36 @@ export function toIsoDate(display: string): string {
 		nov: '11',
 		dec: '12'
 	};
-	const monthYear = display.trim().match(/^([A-Za-z]{3})\s+(\d{4})$/);
+	const monthYear = trimmedDisplay.match(/^([A-Za-z]{3})\s+(\d{4})$/);
 	if (monthYear) {
 		const month = months[monthYear[1].toLowerCase()];
 		return month ? `${monthYear[2]}-${month}-01` : '';
 	}
-	const year = display.trim().match(/^(\d{4})$/);
+	const year = trimmedDisplay.match(/^(\d{4})$/);
 	return year ? `${year[1]}-01-01` : '';
+}
+
+/**
+ * Format ISO date ("2026-03-01") into localized display format ("Mar 2026" / "01 Mar 2026"),
+ * preserving legacy display strings ("Mar 2026") untouched.
+ */
+export function formatDisplayDate(display: string, targetLang: 'en' | 'id' = 'en'): string {
+	const trimmedDisplay = display.trim();
+	const isoDateMatch = trimmedDisplay.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+	if (!isoDateMatch) {
+		return trimmedDisplay;
+	}
+	const parsedDate = new Date(`${trimmedDisplay}T00:00:00Z`);
+	if (Number.isNaN(parsedDate.getTime())) {
+		return trimmedDisplay;
+	}
+	const locale = targetLang === 'id' ? 'id-ID' : 'en-US';
+	return new Intl.DateTimeFormat(locale, {
+		day: '2-digit',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC'
+	}).format(parsedDate);
 }
 
 export const personJsonLd = (cfg: SiteConfig) => {

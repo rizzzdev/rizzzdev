@@ -60,7 +60,7 @@ async function collectionsFor(lang: Lang): Promise<SitemapCollections> {
 		const [activeServices, activeProjects, activePosts] = await Promise.all([
 			serviceService.listActiveServices(targetLanguage),
 			projectService.listActiveProjects(targetLanguage),
-			postService.listActivePosts(targetLanguage)
+			postService.listPublishedPosts(targetLanguage)
 		]);
 
 		return {

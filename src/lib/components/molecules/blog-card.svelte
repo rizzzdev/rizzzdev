@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Icon, Badge, Thumb } from '$lib/components';
-	import { content, hrefFor, postCategoryName } from '$lib/features/cms';
-	import type { Post } from '$lib/data';
+	import { content, hrefFor, lang, postCategoryName } from '$lib/features/cms';
+	import { estimateReadingMinutes } from '$lib/features/blog';
+	import { formatDisplayDate, type Post } from '$lib/data';
 
 	let { post, delay = 0 }: { post: Post; delay?: number } = $props();
 
 	const href = $derived(resolve(hrefFor(post)));
+	const formattedDate = $derived(formatDisplayDate(post.date, lang.value));
+	const readingMinutes = $derived(estimateReadingMinutes(post.body));
 </script>
 
 <article class="card-lift group card flex flex-col" data-reveal data-reveal-delay={delay}>
@@ -16,7 +19,9 @@
 	<div class="flex flex-col gap-4 p-6">
 		<div class="flex items-center justify-between gap-3">
 			<Badge pill>{postCategoryName(post.category)}</Badge>
-			<span class="font-mono text-meta tracking-mono text-ink-mute">{post.date}</span>
+			<span class="font-mono text-meta tracking-mono text-ink-mute">
+				{formattedDate} · {lang.value === 'id' ? `${readingMinutes} mnt` : `${readingMinutes} min`}
+			</span>
 		</div>
 		<h3 class="card-title leading-snug">
 			<a {href} class="transition-colors duration-300 hover:text-ink-mute">{post.title}</a>

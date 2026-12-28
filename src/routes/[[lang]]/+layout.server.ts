@@ -29,7 +29,7 @@ export const load: LayoutServerLoad = async ({ params }) => {
 		] = await Promise.all([
 			serviceService.listActiveServices(targetLanguage),
 			projectService.listActiveProjects(targetLanguage),
-			postService.listActivePosts(targetLanguage),
+			postService.listPublishedPosts(targetLanguage),
 			techStackService.listActive(),
 			postCategoryService.listActive(),
 			projectCategoryService.listActive()

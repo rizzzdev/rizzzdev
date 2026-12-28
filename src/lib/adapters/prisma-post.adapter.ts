@@ -1,4 +1,4 @@
-import { prisma, type Lang, type Post, type Prisma } from '$lib/db';
+import { prisma, type Lang, type Post, type PostStatus, type Prisma } from '$lib/db';
 import type {
 	PostPort,
 	PostRecord,
@@ -35,6 +35,7 @@ function toPostRecord(entity: Post): PostRecord {
 		lang: entity.lang,
 		slug: entity.slug,
 		sortOrder: entity.sortOrder,
+		status: entity.status,
 		category: entity.category,
 		date: entity.date,
 		title: entity.title,
@@ -64,11 +65,16 @@ function toInputJsonFaq(faqItems?: PostFaqItem[]): Prisma.InputJsonValue {
 }
 
 export class PrismaPostAdapter implements PostPort {
-	async listActive(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
+	async listActive(
+		targetLanguage?: Lang,
+		categorySlug?: string,
+		statusFilter?: PostStatus
+	): Promise<PostRecord[]> {
 		const whereClause = {
 			deletedAt: null,
 			...(targetLanguage ? { lang: targetLanguage } : {}),
-			...(categorySlug ? { category: categorySlug } : {})
+			...(categorySlug ? { category: categorySlug } : {}),
+			...(statusFilter ? { status: statusFilter } : {})
 		};
 
 		const postEntities = await prisma.post.findMany({
@@ -116,6 +122,7 @@ export class PrismaPostAdapter implements PostPort {
 				lang: postInput.lang,
 				slug: postInput.slug,
 				sortOrder: postInput.sortOrder ?? 0,
+				status: postInput.status ?? 'PUBLISHED',
 				category: postInput.category ?? '',
 				date: postInput.date ?? '',
 				title: postInput.title ?? '',
@@ -138,6 +145,7 @@ export class PrismaPostAdapter implements PostPort {
 				...(postInput.lang !== undefined ? { lang: postInput.lang } : {}),
 				...(postInput.slug !== undefined ? { slug: postInput.slug } : {}),
 				...(postInput.sortOrder !== undefined ? { sortOrder: postInput.sortOrder } : {}),
+				...(postInput.status !== undefined ? { status: postInput.status } : {}),
 				...(postInput.category !== undefined ? { category: postInput.category } : {}),
 				...(postInput.date !== undefined ? { date: postInput.date } : {}),
 				...(postInput.title !== undefined ? { title: postInput.title } : {}),

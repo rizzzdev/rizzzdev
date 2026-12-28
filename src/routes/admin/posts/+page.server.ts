@@ -1,17 +1,21 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
 import { postService, auditLogService, postCategoryService } from '$lib/container';
-import { createPostSchema } from '$lib/modules/posts';
+import { createPostSchema, updatePostSchema, extractPostFormInput } from '$lib/modules/posts';
 
 export const load: PageServerLoad = async ({ url }) => {
 	const targetLanguageParam = url.searchParams.get('lang') as Lang | null;
 	const categoryParam = url.searchParams.get('category') ?? undefined;
+	const statusParamRaw = url.searchParams.get('status');
+	const statusFilter: PostStatus | undefined =
+		statusParamRaw === 'DRAFT' || statusParamRaw === 'PUBLISHED' ? statusParamRaw : undefined;
 
 	const allPosts = await postService.listActivePosts();
 	const activePosts = await postService.listActivePosts(
 		targetLanguageParam ?? undefined,
-		categoryParam
+		categoryParam,
+		statusFilter
 	);
 	const activeCategories = await postCategoryService.listActive();
 
@@ -19,6 +23,12 @@ export const load: PageServerLoad = async ({ url }) => {
 		total: allPosts.length,
 		en: allPosts.filter((postItem) => postItem.lang === 'EN').length,
 		id: allPosts.filter((postItem) => postItem.lang === 'ID').length
+	};
+
+	const statusCounts = {
+		all: allPosts.length,
+		published: allPosts.filter((postItem) => postItem.status === 'PUBLISHED').length,
+		draft: allPosts.filter((postItem) => postItem.status === 'DRAFT').length
 	};
 
 	const categoryCounts: Record<string, number> = {
@@ -30,12 +40,22 @@ export const load: PageServerLoad = async ({ url }) => {
 		).length;
 	}
 
+	const relatedPostOptions = allPosts.map((postItem) => ({
+		value: postItem.slug,
+		label: `${postItem.title} (${postItem.lang})`,
+		lang: postItem.lang,
+		badge: postItem.lang
+	}));
+
 	return {
 		posts: activePosts,
 		categories: activeCategories,
+		relatedPostOptions,
 		currentLanguage: targetLanguageParam ?? 'ALL',
 		currentCategory: categoryParam ?? 'ALL',
+		currentStatus: statusFilter ?? 'ALL',
 		languageCounts,
+		statusCounts,
 		categoryCounts
 	};
 };
@@ -43,24 +63,7 @@ export const load: PageServerLoad = async ({ url }) => {
 export const actions: Actions = {
 	create: async ({ request }) => {
 		const formData = await request.formData();
-
-		const rawBodyText = formData.get('body')?.toString() ?? '';
-		const rawBody = rawBodyText
-			.split('\n\n')
-			.map((paragraph) => paragraph.trim())
-			.filter((paragraph) => paragraph.length > 0);
-
-		const rawInput = {
-			lang: formData.get('lang')?.toString() ?? 'EN',
-			slug: formData.get('slug')?.toString() ?? '',
-			title: formData.get('title')?.toString() ?? '',
-			category: formData.get('category')?.toString() ?? '',
-			date: formData.get('date')?.toString() ?? new Date().toISOString().split('T')[0],
-			excerpt: formData.get('excerpt')?.toString() ?? '',
-			thumbnailUrl: formData.get('thumbnailUrl')?.toString() ?? '',
-			sortOrder: formData.get('sortOrder')?.toString() ?? '0',
-			body: rawBody
-		};
+		const rawInput = extractPostFormInput(formData);
 
 		const validationResult = createPostSchema.safeParse(rawInput);
 		if (!validationResult.success) {
@@ -74,18 +77,25 @@ export const actions: Actions = {
 			const primaryLanguage = validationResult.data.lang;
 			const alternateLanguage = primaryLanguage === 'EN' ? 'ID' : 'EN';
 
-			// 1. Buat artikel dalam bahasa utama yang dipilih
+			const basePayload = {
+				slug: validationResult.data.slug,
+				category: validationResult.data.category,
+				date: validationResult.data.date,
+				excerpt: validationResult.data.excerpt,
+				thumbnailUrl: validationResult.data.thumbnailUrl,
+				sortOrder: validationResult.data.sortOrder,
+				body: validationResult.data.body,
+				faq: validationResult.data.faq,
+				related: validationResult.data.related
+			};
+
+			// 1. Buat artikel dalam bahasa utama sesuai status yang dipilih admin
 			const createdPost = await postService.createPost(
 				{
+					...basePayload,
 					lang: primaryLanguage,
-					slug: validationResult.data.slug,
-					title: validationResult.data.title,
-					category: validationResult.data.category,
-					date: validationResult.data.date,
-					excerpt: validationResult.data.excerpt,
-					thumbnailUrl: validationResult.data.thumbnailUrl,
-					sortOrder: validationResult.data.sortOrder,
-					body: validationResult.data.body
+					status: validationResult.data.status,
+					title: validationResult.data.title
 				},
 				actorId
 			);
@@ -96,25 +106,24 @@ export const actions: Actions = {
 				entityId: createdPost.id,
 				lang: createdPost.lang,
 				actorId,
-				payload: { title: createdPost.title, slug: createdPost.slug }
+				payload: {
+					title: createdPost.title,
+					slug: createdPost.slug,
+					status: createdPost.status
+				}
 			});
 
-			// 2. Buat otomatis draf artikel dalam bahasa kedua (bilingual synchronous)
+			// 2. Buat otomatis draf terjemahan dalam bahasa kedua sebagai DRAFT agar tidak bocor ke publik
 			const alternateTitle =
 				alternateLanguage === 'ID'
 					? `[ID] ${validationResult.data.title}`
 					: `[EN] ${validationResult.data.title}`;
 			const alternatePost = await postService.createPost(
 				{
+					...basePayload,
 					lang: alternateLanguage,
-					slug: validationResult.data.slug,
-					title: alternateTitle,
-					category: validationResult.data.category,
-					date: validationResult.data.date,
-					excerpt: validationResult.data.excerpt,
-					thumbnailUrl: validationResult.data.thumbnailUrl,
-					sortOrder: validationResult.data.sortOrder,
-					body: validationResult.data.body
+					status: 'DRAFT',
+					title: alternateTitle
 				},
 				actorId
 			);
@@ -125,12 +134,17 @@ export const actions: Actions = {
 				entityId: alternatePost.id,
 				lang: alternatePost.lang,
 				actorId,
-				payload: { title: alternatePost.title, slug: alternatePost.slug, isAlternateDraft: true }
+				payload: {
+					title: alternatePost.title,
+					slug: alternatePost.slug,
+					status: alternatePost.status,
+					isAlternateDraft: true
+				}
 			});
 
 			return {
 				successMessage:
-					'Artikel blog berhasil dibuat dalam 2 bahasa sekaligus (EN & ID) untuk kemudahan penerjemahan.'
+					'Artikel blog berhasil dibuat. Draf bahasa kedua otomatis disimpan sebagai DRAFT hingga siap diterbitkan.'
 			};
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -146,21 +160,15 @@ export const actions: Actions = {
 			return fail(400, { errorMessage: 'ID Artikel tidak valid.' });
 		}
 
-		const title = formData.get('title')?.toString() ?? '';
-		const slug = formData.get('slug')?.toString() ?? '';
-		const category = formData.get('category')?.toString() ?? '';
-		const date = formData.get('date')?.toString() ?? new Date().toISOString().split('T')[0];
-		const excerpt = formData.get('excerpt')?.toString() ?? '';
-		const thumbnailUrl = formData.get('thumbnailUrl')?.toString() ?? '';
-		const sortOrder = Number(formData.get('sortOrder')?.toString() ?? '0');
+		const { lang: _ignoredLang, ...rawUpdateInput } = extractPostFormInput(formData);
+		const validationResult = updatePostSchema.safeParse(rawUpdateInput);
+		if (!validationResult.success) {
+			const firstErrorMessage =
+				validationResult.error.issues[0]?.message ?? 'Validasi pembaruan artikel gagal.';
+			return fail(400, { errorMessage: firstErrorMessage });
+		}
 
-		const rawBodyText = formData.get('body')?.toString() ?? '';
-		const rawBody = rawBodyText
-			.split('\n\n')
-			.map((paragraph) => paragraph.trim())
-			.filter((paragraph) => paragraph.length > 0);
-
-		if (!title.trim() || !slug.trim()) {
+		if (!validationResult.data.title || !validationResult.data.slug) {
 			return fail(400, { errorMessage: 'Judul dan slug artikel wajib diisi.' });
 		}
 
@@ -169,14 +177,17 @@ export const actions: Actions = {
 			const updatedPost = await postService.updatePost(
 				postId,
 				{
-					title: title.trim(),
-					slug: slug.trim(),
-					category,
-					date,
-					excerpt: excerpt.trim(),
-					thumbnailUrl: thumbnailUrl.trim(),
-					sortOrder,
-					body: rawBody
+					title: validationResult.data.title,
+					slug: validationResult.data.slug,
+					category: validationResult.data.category,
+					date: validationResult.data.date,
+					excerpt: validationResult.data.excerpt,
+					thumbnailUrl: validationResult.data.thumbnailUrl,
+					sortOrder: validationResult.data.sortOrder,
+					status: validationResult.data.status,
+					body: validationResult.data.body,
+					faq: validationResult.data.faq,
+					related: validationResult.data.related
 				},
 				actorId
 			);
@@ -187,13 +198,50 @@ export const actions: Actions = {
 				entityId: postId,
 				lang: updatedPost.lang,
 				actorId,
-				payload: { title: updatedPost.title, slug: updatedPost.slug }
+				payload: {
+					title: updatedPost.title,
+					slug: updatedPost.slug,
+					status: updatedPost.status
+				}
 			});
 
 			return { successMessage: `Artikel "${updatedPost.title}" berhasil diperbarui.` };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
 				errorInstance instanceof Error ? errorInstance.message : 'Gagal memperbarui artikel.';
+			return fail(400, { errorMessage: readableErrorMessage });
+		}
+	},
+
+	toggleStatus: async ({ request }) => {
+		const formData = await request.formData();
+		const postId = formData.get('postId')?.toString();
+		if (!postId) {
+			return fail(400, { errorMessage: 'ID Artikel tidak valid.' });
+		}
+
+		try {
+			const actorId = 'admin';
+			const updatedPost = await postService.togglePostStatus(postId, actorId);
+
+			await auditLogService.recordLog({
+				action: 'UPDATE',
+				entityType: 'POST',
+				entityId: postId,
+				lang: updatedPost.lang,
+				actorId,
+				payload: { title: updatedPost.title, status: updatedPost.status }
+			});
+
+			return {
+				successMessage:
+					updatedPost.status === 'PUBLISHED'
+						? `Artikel "${updatedPost.title}" sekarang PUBLISHED.`
+						: `Artikel "${updatedPost.title}" dipindahkan ke DRAFT.`
+			};
+		} catch (errorInstance: unknown) {
+			const readableErrorMessage =
+				errorInstance instanceof Error ? errorInstance.message : 'Gagal mengubah status artikel.';
 			return fail(400, { errorMessage: readableErrorMessage });
 		}
 	},

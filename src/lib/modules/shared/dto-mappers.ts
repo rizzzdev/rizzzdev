@@ -49,6 +49,7 @@ export function toFrontendService(serviceRecord: ServiceRecord): Service {
 export function toFrontendPost(postRecord: PostRecord): Post {
 	return {
 		slug: postRecord.slug,
+		status: postRecord.status,
 		category: postRecord.category,
 		date: postRecord.date,
 		title: postRecord.title,

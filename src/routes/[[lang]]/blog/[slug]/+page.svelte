@@ -50,6 +50,13 @@
 	<meta property="og:type" content="article" />
 	<meta property="og:title" content={`${post.title} — ${content.site.name}`} />
 	<meta property="og:description" content={post.excerpt} />
+	<meta property="og:image" content={articleImage} />
+	{#if published}
+		<meta property="article:published_time" content={published} />
+	{/if}
+	<meta name="twitter:title" content={`${post.title} — ${content.site.name}`} />
+	<meta name="twitter:description" content={post.excerpt} />
+	<meta name="twitter:image" content={articleImage} />
 	<JsonLd data={articleJsonLd} />
 	{#if faqJsonLd}<JsonLd data={faqJsonLd} />{/if}
 </svelte:head>

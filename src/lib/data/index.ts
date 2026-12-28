@@ -1,4 +1,4 @@
-export { site, jsonLdString, toIsoDate, personJsonLd } from './site';
+export { site, jsonLdString, toIsoDate, formatDisplayDate, personJsonLd } from './site';
 export { site as siteId } from './site-id';
 export { copy } from './copy';
 export { copy as copyId } from './copy-id';

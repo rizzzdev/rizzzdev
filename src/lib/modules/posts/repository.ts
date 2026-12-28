@@ -1,4 +1,4 @@
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
 import type { PostPort } from './port';
 import type { PostRecord } from './types';
 import type { CreatePostInput, UpdatePostInput } from './dto';
@@ -6,8 +6,12 @@ import type { CreatePostInput, UpdatePostInput } from './dto';
 export class PostRepository {
 	constructor(private readonly postAdapter: PostPort) {}
 
-	listActive(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
-		return this.postAdapter.listActive(targetLanguage, categorySlug);
+	listActive(
+		targetLanguage?: Lang,
+		categorySlug?: string,
+		statusFilter?: PostStatus
+	): Promise<PostRecord[]> {
+		return this.postAdapter.listActive(targetLanguage, categorySlug, statusFilter);
 	}
 
 	findById(postId: string): Promise<PostRecord | null> {

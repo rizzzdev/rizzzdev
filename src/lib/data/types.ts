@@ -238,6 +238,8 @@ export type Faq = {
 
 export interface Post {
 	slug: string;
+	/** Status publikasi (opsional pada fallback statis; default PUBLISHED). */
+	status?: 'DRAFT' | 'PUBLISHED';
 	/** Slug referensi master postCategories (mis. 'performance'). */
 	category: string;
 	date: string;

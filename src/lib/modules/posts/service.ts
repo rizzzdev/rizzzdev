@@ -1,4 +1,4 @@
-import type { Lang } from '$lib/db';
+import type { Lang, PostStatus } from '$lib/db';
 import type { PostRepository } from './repository';
 import type { PostRecord } from './types';
 import type { CreatePostInput, UpdatePostInput } from './dto';
@@ -6,8 +6,16 @@ import type { CreatePostInput, UpdatePostInput } from './dto';
 export class PostService {
 	constructor(private readonly postRepository: PostRepository) {}
 
-	async listActivePosts(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
-		return this.postRepository.listActive(targetLanguage, categorySlug);
+	async listActivePosts(
+		targetLanguage?: Lang,
+		categorySlug?: string,
+		statusFilter?: PostStatus
+	): Promise<PostRecord[]> {
+		return this.postRepository.listActive(targetLanguage, categorySlug, statusFilter);
+	}
+
+	async listPublishedPosts(targetLanguage?: Lang, categorySlug?: string): Promise<PostRecord[]> {
+		return this.postRepository.listActive(targetLanguage, categorySlug, 'PUBLISHED');
 	}
 
 	async getPostById(postId: string): Promise<PostRecord> {
@@ -32,6 +40,12 @@ export class PostService {
 
 	async updatePost(postId: string, input: UpdatePostInput, actorId: string): Promise<PostRecord> {
 		return this.postRepository.update(postId, input, actorId);
+	}
+
+	async togglePostStatus(postId: string, actorId: string): Promise<PostRecord> {
+		const existingPost = await this.getPostById(postId);
+		const nextStatus: PostStatus = existingPost.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+		return this.postRepository.update(postId, { status: nextStatus }, actorId);
 	}
 
 	async deletePost(postId: string, actorId: string): Promise<void> {

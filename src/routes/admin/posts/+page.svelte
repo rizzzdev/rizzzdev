@@ -4,16 +4,16 @@
 	import type { ActionData, PageData } from './$types';
 	import type { PostRecord } from '$lib/modules/posts';
 	import { DataTable } from '$lib/components/organisms';
-	import { CustomSelect, ImageUploadInput, PaginationControl } from '$lib/components/molecules';
 	import {
-		Badge,
-		Button,
-		FormField,
-		Icon,
-		Input,
-		Spinner,
-		Textarea
-	} from '$lib/components/atoms';
+		CustomSelect,
+		ImageUploadInput,
+		MarkdownArticle,
+		PaginationControl,
+		ValueLabelListInput,
+		type ValueLabelItem
+	} from '$lib/components/molecules';
+	import { slugifyPostTitle, splitMarkdownBlocks } from '$lib/features/blog';
+	import { Badge, Button, FormField, Icon, Input, Spinner, Textarea } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -29,12 +29,28 @@
 
 	// Create form reactive state
 	let createLanguage = $state('EN');
+	let createStatus = $state('PUBLISHED');
 	let createCategory = $state('');
+	let createTitle = $state('');
+	let createSlug = $state('');
+	let isCreateSlugCustomized = $state(false);
+	let createBodyText = $state('');
+	let createEditorTab = $state<'write' | 'preview'>('write');
 	let createThumbnailUrl = $state('');
+	let createRelated = $state<string[]>([]);
+	let createFaq = $state<ValueLabelItem[]>([]);
 
 	// Edit form reactive state
 	let editCategory = $state('');
+	let editStatus = $state('PUBLISHED');
+	let editBodyText = $state('');
+	let editEditorTab = $state<'write' | 'preview'>('write');
 	let editThumbnailUrl = $state('');
+	let editRelated = $state<string[]>([]);
+	let editFaq = $state<ValueLabelItem[]>([]);
+
+	const createPreviewParagraphs = $derived(splitMarkdownBlocks(createBodyText));
+	const editPreviewParagraphs = $derived(splitMarkdownBlocks(editBodyText));
 
 	let currentPage = $state(1);
 	const pageSize = 8;
@@ -48,6 +64,11 @@
 		{ value: 'ID', label: 'Indonesia (ID)' }
 	];
 
+	const statusOptions = [
+		{ value: 'PUBLISHED', label: 'Published (Publik)' },
+		{ value: 'DRAFT', label: 'Draft (Tersembunyi)' }
+	];
+
 	const categoryOptions = $derived(
 		data.categories.map((categoryItem) => ({
 			value: categoryItem.slug,
@@ -55,11 +76,58 @@
 		}))
 	);
 
+	const createRelatedOptions = $derived(
+		data.relatedPostOptions
+			.filter((optionItem) => optionItem.lang === createLanguage)
+			.map((optionItem) => ({
+				value: optionItem.value,
+				label: optionItem.label,
+				badge: optionItem.badge
+			}))
+	);
+
+	const editRelatedOptions = $derived(
+		selectedEditPost
+			? data.relatedPostOptions
+					.filter(
+						(optionItem) =>
+							optionItem.lang === selectedEditPost?.lang &&
+							optionItem.value !== selectedEditPost?.slug
+					)
+					.map((optionItem) => ({
+						value: optionItem.value,
+						label: optionItem.label,
+						badge: optionItem.badge
+					}))
+			: []
+	);
+
 	function openCreateModal(): void {
 		createLanguage = 'EN';
+		createStatus = 'PUBLISHED';
 		createCategory = data.categories[0]?.slug ?? '';
+		createTitle = '';
+		createSlug = '';
+		isCreateSlugCustomized = false;
+		createBodyText = '';
+		createEditorTab = 'write';
 		createThumbnailUrl = '';
+		createRelated = [];
+		createFaq = [];
 		showCreateModal = true;
+	}
+
+	function handleCreateTitleInput(inputEvent: Event): void {
+		const nextTitle = (inputEvent.target as HTMLInputElement).value;
+		createTitle = nextTitle;
+		if (!isCreateSlugCustomized) {
+			createSlug = slugifyPostTitle(nextTitle);
+		}
+	}
+
+	function handleCreateSlugInput(inputEvent: Event): void {
+		createSlug = (inputEvent.target as HTMLInputElement).value;
+		isCreateSlugCustomized = createSlug.trim().length > 0;
 	}
 
 	function closeCreateModal(): void {
@@ -69,7 +137,15 @@
 	function openEditModal(postRecord: PostRecord): void {
 		selectedEditPost = postRecord;
 		editCategory = postRecord.category || '';
+		editStatus = postRecord.status || 'PUBLISHED';
+		editBodyText = postRecord.body ? postRecord.body.join('\n\n') : '';
+		editEditorTab = 'write';
 		editThumbnailUrl = postRecord.thumbnailUrl || '';
+		editRelated = [...(postRecord.related ?? [])];
+		editFaq = (postRecord.faq ?? []).map((faqItem) => ({
+			value: faqItem.q,
+			label: faqItem.a
+		}));
 	}
 
 	function closeEditModal(): void {
@@ -87,7 +163,8 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-ink">Artikel (Blog Posts)</h1>
 			<p class="mt-1 text-xs text-ink-mute">
-				Kelola daftar artikel blog, tutorial, dan insight teknologi per bahasa (EN/ID). Otomatis dibuat dalam 2 bahasa.
+				Kelola daftar artikel blog, tutorial, dan insight teknologi per bahasa (EN/ID). Otomatis
+				dibuat dalam 2 bahasa.
 			</p>
 		</div>
 		<Button variant="solid" onclick={openCreateModal} class="h-9 px-4 text-xs font-semibold">
@@ -97,7 +174,7 @@
 	</div>
 
 	<!-- Filter Language & Category Tabs -->
-	<div class="border-line/60 flex flex-wrap items-center justify-between gap-4 border-b pb-3">
+	<div class="flex flex-wrap items-center justify-between gap-4 border-b border-line/60 pb-3">
 		<div class="flex items-center gap-2">
 			<span class="text-xs font-medium text-ink-mute">Bahasa:</span>
 			<a
@@ -123,6 +200,34 @@
 					: 'text-ink-mute hover:bg-surface-2 hover:text-ink'}"
 			>
 				Indonesia (ID) ({data.languageCounts.id})
+			</a>
+		</div>
+
+		<div class="flex items-center gap-2">
+			<span class="text-xs font-medium text-ink-mute">Status:</span>
+			<a
+				href={resolve('/admin/posts')}
+				class="px-2.5 py-1 text-xs transition-colors {data.currentStatus === 'ALL'
+					? 'bg-surface-2 font-semibold text-ink'
+					: 'text-ink-mute hover:text-ink'}"
+			>
+				Semua ({data.statusCounts.all})
+			</a>
+			<a
+				href={resolve('/admin/posts?status=PUBLISHED')}
+				class="px-2.5 py-1 text-xs transition-colors {data.currentStatus === 'PUBLISHED'
+					? 'bg-surface-2 font-semibold text-ink'
+					: 'text-ink-mute hover:text-ink'}"
+			>
+				Published ({data.statusCounts.published})
+			</a>
+			<a
+				href={resolve('/admin/posts?status=DRAFT')}
+				class="px-2.5 py-1 text-xs transition-colors {data.currentStatus === 'DRAFT'
+					? 'bg-surface-2 font-semibold text-ink'
+					: 'text-ink-mute hover:text-ink'}"
+			>
+				Draft ({data.statusCounts.draft})
 			</a>
 		</div>
 
@@ -171,12 +276,14 @@
 	>
 		{#snippet header()}
 			<tr>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Tanggal</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Judul &amp; Kategori</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Diperbarui</th>
-				<th class="px-4 py-3 text-right text-xs font-semibold uppercase text-ink-mute">Aksi</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Bahasa</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Status</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Tanggal</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Judul &amp; Kategori</th
+				>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Slug</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Diperbarui</th>
+				<th class="px-4 py-3 text-right text-xs font-semibold text-ink-mute uppercase">Aksi</th>
 			</tr>
 		{/snippet}
 
@@ -187,6 +294,34 @@
 						{postRecord.lang}
 					</Badge>
 				</td>
+				<td class="px-4 py-3">
+					<form
+						method="POST"
+						action="?/toggleStatus"
+						use:enhance={() => {
+							isSubmitting = true;
+							return async ({ update }) => {
+								await update();
+								isSubmitting = false;
+							};
+						}}
+					>
+						<input type="hidden" name="postId" value={postRecord.id} />
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							title={postRecord.status === 'PUBLISHED'
+								? 'Klik untuk ubah ke DRAFT'
+								: 'Klik untuk PUBLISH'}
+							class="border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase transition-colors disabled:opacity-50 {postRecord.status ===
+							'PUBLISHED'
+								? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
+								: 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'}"
+						>
+							{postRecord.status}
+						</button>
+					</form>
+				</td>
 				<td class="px-4 py-3 font-mono text-xs text-ink-mute">{postRecord.date || '—'}</td>
 				<td class="px-4 py-3">
 					<div class="flex flex-col">
@@ -194,7 +329,7 @@
 							<span class="font-semibold text-ink">{postRecord.title}</span>
 							{#if postRecord.category}
 								<span
-									class="border border-line-soft bg-surface-2 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-ink-mute"
+									class="py-0.2 border border-line-soft bg-surface-2 px-1.5 font-mono text-[9px] tracking-wider text-ink-mute uppercase"
 								>
 									{postRecord.category}
 								</span>
@@ -263,9 +398,15 @@
 
 <!-- Modal Dialog Create Post (Scrollable on small screens) -->
 {#if showCreateModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
-		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
-			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+	>
+		<div
+			class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
+		>
+			<div
+				class="flex flex-shrink-0 items-start justify-between border-b border-line bg-surface px-6 py-4"
+			>
 				<div>
 					<h3 class="text-lg font-bold text-ink">Tulis Artikel Baru</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
@@ -295,10 +436,12 @@
 				}}
 				class="flex flex-1 flex-col overflow-hidden"
 			>
-				<div class="flex-1 overflow-y-auto p-6 space-y-4">
-					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div class="flex-1 space-y-4 overflow-y-auto p-6">
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 						<div class="flex flex-col gap-1.5">
-							<label for="create_post_lang" class="text-xs font-semibold text-ink">Bahasa Utama</label>
+							<label for="create_post_lang" class="text-xs font-semibold text-ink"
+								>Bahasa Utama</label
+							>
 							<CustomSelect
 								id="create_post_lang"
 								name="lang"
@@ -309,7 +452,9 @@
 						</div>
 
 						<div class="flex flex-col gap-1.5">
-							<label for="create_post_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<label for="create_post_category" class="text-xs font-semibold text-ink"
+								>Kategori</label
+							>
 							<CustomSelect
 								id="create_post_category"
 								name="category"
@@ -317,6 +462,17 @@
 								options={categoryOptions}
 								searchable={true}
 								placeholder="Pilih kategori artikel..."
+							/>
+						</div>
+
+						<div class="flex flex-col gap-1.5">
+							<label for="create_post_status" class="text-xs font-semibold text-ink">Status</label>
+							<CustomSelect
+								id="create_post_status"
+								name="status"
+								bind:value={createStatus}
+								options={statusOptions}
+								searchable={false}
 							/>
 						</div>
 					</div>
@@ -338,11 +494,25 @@
 
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<FormField id="title" label="Judul Artikel" name="title" required>
-							<Input id="title" name="title" placeholder="Contoh: Modern Web Performance Tips" required />
+							<Input
+								id="title"
+								name="title"
+								value={createTitle}
+								oninput={handleCreateTitleInput}
+								placeholder="Contoh: Modern Web Performance Tips"
+								required
+							/>
 						</FormField>
 
-						<FormField id="slug" label="Slug URL" name="slug" required>
-							<Input id="slug" name="slug" placeholder="modern-web-performance-tips" required />
+						<FormField id="slug" label="Slug URL (otomatis dari judul)" name="slug" required>
+							<Input
+								id="slug"
+								name="slug"
+								value={createSlug}
+								oninput={handleCreateSlugInput}
+								placeholder="modern-web-performance-tips"
+								required
+							/>
 						</FormField>
 					</div>
 
@@ -364,24 +534,88 @@
 						placeholder="https://... atau klik Upload"
 					/>
 
-					<!-- Konten Artikel (Body) -->
-					<div class="flex flex-col gap-1.5">
-						<label for="body" class="text-xs font-semibold text-ink">
-							Konten Artikel (Body)
-						</label>
-						<Textarea
-							id="body"
-							name="body"
-							rows={6}
-							placeholder="Tulis isi artikel di sini. Gunakan pemisah baris ganda (Enter dua kali) untuk memisahkan setiap paragraf..."
-						/>
+					<!-- Konten Artikel (Body) dengan Tab Write / Preview -->
+					<div class="flex flex-col gap-2">
+						<div class="flex items-center justify-between">
+							<label for="body" class="text-xs font-semibold text-ink">
+								Konten Artikel (Markdown)
+							</label>
+							<div class="flex items-center border border-line bg-surface-2 p-0.5">
+								<button
+									type="button"
+									onclick={() => (createEditorTab = 'write')}
+									class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
+									'write'
+										? 'bg-ink font-semibold text-base'
+										: 'text-ink-mute hover:text-ink'}"
+								>
+									Write
+								</button>
+								<button
+									type="button"
+									onclick={() => (createEditorTab = 'preview')}
+									class="px-2.5 py-1 text-[11px] font-medium transition-colors {createEditorTab ===
+									'preview'
+										? 'bg-ink font-semibold text-base'
+										: 'text-ink-mute hover:text-ink'}"
+								>
+									Preview
+								</button>
+							</div>
+						</div>
+
+						<input type="hidden" name="body" value={createBodyText} />
+						{#if createEditorTab === 'write'}
+							<Textarea
+								id="body"
+								rows={8}
+								bind:value={createBodyText}
+								placeholder="Dukung ## Heading, ### Subheading, **bold**, *italic*, `code`, > quote, list, dan ```ts code block```..."
+							/>
+						{:else}
+							<div class="max-h-72 overflow-y-auto border border-line bg-base p-4">
+								<MarkdownArticle
+									paragraphs={createPreviewParagraphs}
+									emptyText="Tulis konten di tab Write untuk melihat preview..."
+								/>
+							</div>
+						{/if}
 						<span class="text-[11px] text-ink-mute">
-							Gunakan baris kosong (double enter) untuk memisahkan paragraf konten artikel.
+							Mendukung heading (<code>##</code>, <code>###</code>), list, quote (<code>&gt;</code
+							>), inline format, dan fenced code block (<code>```lang</code>).
 						</span>
 					</div>
+
+					<!-- Artikel Terkait (Related Slugs) -->
+					<div class="flex flex-col gap-1.5">
+						<label for="create_post_related" class="text-xs font-semibold text-ink">
+							Artikel Terkait (Related Articles)
+						</label>
+						<CustomSelect
+							id="create_post_related"
+							name="related"
+							bind:value={createRelated}
+							options={createRelatedOptions}
+							multiple={true}
+							searchable={true}
+							placeholder="Pilih artikel terkait..."
+						/>
+					</div>
+
+					<!-- FAQ Editor (Rich Results Schema) -->
+					<ValueLabelListInput
+						name="faq"
+						label="FAQ Artikel (Rich Results SEO)"
+						bind:items={createFaq}
+						valuePlaceholder="Pertanyaan (Q)..."
+						labelPlaceholder="Jawaban singkat & jelas (A)..."
+						addButtonLabel="Tambah FAQ"
+					/>
 				</div>
 
-				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+				<div
+					class="flex flex-shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-6 py-4"
+				>
 					<Button type="button" variant="outline" onclick={closeCreateModal}>Batal</Button>
 					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
 						{#if isSubmitting}
@@ -400,9 +634,15 @@
 
 <!-- Modal Dialog Edit Post (Scrollable on small screens) -->
 {#if selectedEditPost}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
-		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
-			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+	>
+		<div
+			class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
+		>
+			<div
+				class="flex flex-shrink-0 items-start justify-between border-b border-line bg-surface px-6 py-4"
+			>
 				<div>
 					<h3 class="text-lg font-bold text-ink">Edit Artikel</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
@@ -434,14 +674,15 @@
 			>
 				<input type="hidden" name="postId" value={selectedEditPost.id} />
 
-				<div class="flex-1 overflow-y-auto p-6 space-y-4">
-					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<div class="flex-1 space-y-4 overflow-y-auto p-6">
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 						<FormField id="edit_lang" label="Bahasa" name="lang">
 							<Input id="edit_lang" name="lang" value={selectedEditPost.lang} disabled />
 						</FormField>
 
 						<div class="flex flex-col gap-1.5">
-							<label for="edit_post_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<label for="edit_post_category" class="text-xs font-semibold text-ink">Kategori</label
+							>
 							<CustomSelect
 								id="edit_post_category"
 								name="category"
@@ -449,6 +690,17 @@
 								options={categoryOptions}
 								searchable={true}
 								placeholder="Pilih kategori artikel..."
+							/>
+						</div>
+
+						<div class="flex flex-col gap-1.5">
+							<label for="edit_post_status" class="text-xs font-semibold text-ink">Status</label>
+							<CustomSelect
+								id="edit_post_status"
+								name="status"
+								bind:value={editStatus}
+								options={statusOptions}
+								searchable={false}
 							/>
 						</div>
 					</div>
@@ -470,31 +722,16 @@
 
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<FormField id="edit_title" label="Judul Artikel" name="title" required>
-							<Input
-								id="edit_title"
-								name="title"
-								value={selectedEditPost.title}
-								required
-							/>
+							<Input id="edit_title" name="title" value={selectedEditPost.title} required />
 						</FormField>
 
 						<FormField id="edit_slug" label="Slug URL" name="slug" required>
-							<Input
-								id="edit_slug"
-								name="slug"
-								value={selectedEditPost.slug}
-								required
-							/>
+							<Input id="edit_slug" name="slug" value={selectedEditPost.slug} required />
 						</FormField>
 					</div>
 
 					<FormField id="edit_excerpt" label="Ringkasan Singkat (Excerpt)" name="excerpt">
-						<Textarea
-							id="edit_excerpt"
-							name="excerpt"
-							rows={2}
-							value={selectedEditPost.excerpt}
-						/>
+						<Textarea id="edit_excerpt" name="excerpt" rows={2} value={selectedEditPost.excerpt} />
 					</FormField>
 
 					<!-- Image / Cover with Instant Upload & Live Preview -->
@@ -505,25 +742,88 @@
 						label="Cover Image / Thumbnail Artikel"
 					/>
 
-					<!-- Konten Artikel (Body) -->
-					<div class="flex flex-col gap-1.5">
-						<label for="edit_body" class="text-xs font-semibold text-ink">
-							Konten Artikel (Body)
-						</label>
-						<Textarea
-							id="edit_body"
-							name="body"
-							rows={6}
-							value={selectedEditPost.body ? selectedEditPost.body.join('\n\n') : ''}
-							placeholder="Isi artikel..."
-						/>
+					<!-- Konten Artikel (Body) dengan Tab Write / Preview -->
+					<div class="flex flex-col gap-2">
+						<div class="flex items-center justify-between">
+							<label for="edit_body" class="text-xs font-semibold text-ink">
+								Konten Artikel (Markdown)
+							</label>
+							<div class="flex items-center border border-line bg-surface-2 p-0.5">
+								<button
+									type="button"
+									onclick={() => (editEditorTab = 'write')}
+									class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
+									'write'
+										? 'bg-ink font-semibold text-base'
+										: 'text-ink-mute hover:text-ink'}"
+								>
+									Write
+								</button>
+								<button
+									type="button"
+									onclick={() => (editEditorTab = 'preview')}
+									class="px-2.5 py-1 text-[11px] font-medium transition-colors {editEditorTab ===
+									'preview'
+										? 'bg-ink font-semibold text-base'
+										: 'text-ink-mute hover:text-ink'}"
+								>
+									Preview
+								</button>
+							</div>
+						</div>
+
+						<input type="hidden" name="body" value={editBodyText} />
+						{#if editEditorTab === 'write'}
+							<Textarea
+								id="edit_body"
+								rows={8}
+								bind:value={editBodyText}
+								placeholder="Isi artikel..."
+							/>
+						{:else}
+							<div class="max-h-72 overflow-y-auto border border-line bg-base p-4">
+								<MarkdownArticle
+									paragraphs={editPreviewParagraphs}
+									emptyText="Tulis konten di tab Write untuk melihat preview..."
+								/>
+							</div>
+						{/if}
 						<span class="text-[11px] text-ink-mute">
-							Gunakan baris kosong (double enter) untuk memisahkan paragraf konten artikel.
+							Mendukung heading (<code>##</code>, <code>###</code>), list, quote (<code>&gt;</code
+							>), inline format, dan fenced code block (<code>```lang</code>).
 						</span>
 					</div>
+
+					<!-- Artikel Terkait (Related Slugs) -->
+					<div class="flex flex-col gap-1.5">
+						<label for="edit_post_related" class="text-xs font-semibold text-ink">
+							Artikel Terkait (Related Articles)
+						</label>
+						<CustomSelect
+							id="edit_post_related"
+							name="related"
+							bind:value={editRelated}
+							options={editRelatedOptions}
+							multiple={true}
+							searchable={true}
+							placeholder="Pilih artikel terkait..."
+						/>
+					</div>
+
+					<!-- FAQ Editor (Rich Results Schema) -->
+					<ValueLabelListInput
+						name="faq"
+						label="FAQ Artikel (Rich Results SEO)"
+						bind:items={editFaq}
+						valuePlaceholder="Pertanyaan (Q)..."
+						labelPlaceholder="Jawaban singkat & jelas (A)..."
+						addButtonLabel="Tambah FAQ"
+					/>
 				</div>
 
-				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+				<div
+					class="flex flex-shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-6 py-4"
+				>
 					<Button type="button" variant="outline" onclick={closeEditModal}>Batal</Button>
 					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
 						{#if isSubmitting}
