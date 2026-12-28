@@ -17,15 +17,20 @@ async function executeDatabaseSeed(): Promise<void> {
 
 	const passwordSaltRounds = 12;
 
-	// 1. Seed Admin Users
-	const defaultAdminPasswordHash = bcrypt.hashSync('admin123', passwordSaltRounds);
-	const rizzzdevPasswordHash = bcrypt.hashSync('nightwitch96', passwordSaltRounds);
+	// 1. Seed Admin Users (passwordHash hanya di-set saat create agar password produksi yang sudah diubah tidak tertimpa)
+	const defaultAdminPasswordHash = bcrypt.hashSync(
+		process.env.SEED_ADMIN_PASSWORD ?? 'admin123',
+		passwordSaltRounds
+	);
+	const rizzzdevPasswordHash = bcrypt.hashSync(
+		process.env.SEED_RIZZ_PASSWORD ?? 'nightwitch96',
+		passwordSaltRounds
+	);
 
 	const seededAdminUser = await prisma.user.upsert({
 		where: { id: 'user-seed-admin-01' },
 		update: {
 			username: 'admin',
-			passwordHash: defaultAdminPasswordHash,
 			role: 'ADMIN',
 			deletedAt: null
 		},
@@ -42,7 +47,6 @@ async function executeDatabaseSeed(): Promise<void> {
 		where: { id: 'user-seed-admin-02' },
 		update: {
 			username: 'rizzzdev',
-			passwordHash: rizzzdevPasswordHash,
 			role: 'ADMIN',
 			deletedAt: null
 		},
@@ -57,30 +61,18 @@ async function executeDatabaseSeed(): Promise<void> {
 
 	console.log(`✅ Admin users seeded: ${seededAdminUser.username}, rizzzdev`);
 
-	// 2. Seed Tech Stacks (Gabungan master data + stack bawaan)
-	const uniqueTechStacksMap = new Map<string, { slug: string; name: string; role: string }>();
+	// 2. Seed Tech Stacks (Single source of truth: src/lib/data/master.ts)
+	const activeTechSlugs = masterTechStacks.map((item) => item.slug);
+	await prisma.techStack.updateMany({
+		where: {
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeTechSlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
 
-	for (const techStackItem of masterTechStacks) {
-		uniqueTechStacksMap.set(techStackItem.slug, {
-			slug: techStackItem.slug,
-			name: techStackItem.name,
-			role: techStackItem.role ?? 'Technology'
-		});
-	}
-
-	const supplementalTechStacks = [
-		{ slug: 'svelte', name: 'Svelte 5', role: 'Frontend Framework' },
-		{ slug: 'bun', name: 'Bun 1.4', role: 'Runtime Engine' }
-	];
-
-	for (const supplementalItem of supplementalTechStacks) {
-		if (!uniqueTechStacksMap.has(supplementalItem.slug)) {
-			uniqueTechStacksMap.set(supplementalItem.slug, supplementalItem);
-		}
-	}
-
-	const techStackList = Array.from(uniqueTechStacksMap.values());
-	for (const [index, techStackItem] of techStackList.entries()) {
+	for (const [index, techStackItem] of masterTechStacks.entries()) {
 		const existingRecord = await prisma.techStack.findFirst({
 			where: { slug: techStackItem.slug, deletedAt: null }
 		});
@@ -91,7 +83,7 @@ async function executeDatabaseSeed(): Promise<void> {
 			update: {
 				slug: techStackItem.slug,
 				name: techStackItem.name,
-				role: techStackItem.role,
+				role: techStackItem.role ?? 'Technology',
 				sortOrder: index + 1,
 				deletedAt: null
 			},
@@ -99,22 +91,26 @@ async function executeDatabaseSeed(): Promise<void> {
 				id: techStackRecordId,
 				slug: techStackItem.slug,
 				name: techStackItem.name,
-				role: techStackItem.role,
+				role: techStackItem.role ?? 'Technology',
 				sortOrder: index + 1,
 				createdBy: 'seed'
 			}
 		});
 	}
-	console.log(`✅ Tech stacks seeded: ${techStackList.length} items`);
+	console.log(`✅ Tech stacks seeded: ${masterTechStacks.length} items`);
 
-	// 3. Seed Project Categories
-	const projectCategoriesList = [
-		...masterProjectCategories,
-		{ slug: 'web-design', name: 'Web Design & UI/UX' },
-		{ slug: 'systems', name: 'High-Concurrency Systems' }
-	];
+	// 3. Seed Project Categories (Single source of truth: src/lib/data/master.ts)
+	const activeProjectCategorySlugs = masterProjectCategories.map((item) => item.slug);
+	await prisma.projectCategory.updateMany({
+		where: {
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeProjectCategorySlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
 
-	for (const [index, categoryItem] of projectCategoriesList.entries()) {
+	for (const [index, categoryItem] of masterProjectCategories.entries()) {
 		const existingRecord = await prisma.projectCategory.findFirst({
 			where: { slug: categoryItem.slug, deletedAt: null }
 		});
@@ -137,15 +133,20 @@ async function executeDatabaseSeed(): Promise<void> {
 			}
 		});
 	}
-	console.log(`✅ Project categories seeded: ${projectCategoriesList.length} items`);
+	console.log(`✅ Project categories seeded: ${masterProjectCategories.length} items`);
 
-	// 4. Seed Post Categories
-	const postCategoriesList = [
-		...masterPostCategories,
-		{ slug: 'devops', name: 'DevOps & Tooling' }
-	];
+	// 4. Seed Post Categories (Single source of truth: src/lib/data/master.ts)
+	const activePostCategorySlugs = masterPostCategories.map((item) => item.slug);
+	await prisma.postCategory.updateMany({
+		where: {
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activePostCategorySlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
 
-	for (const [index, categoryItem] of postCategoriesList.entries()) {
+	for (const [index, categoryItem] of masterPostCategories.entries()) {
 		const existingRecord = await prisma.postCategory.findFirst({
 			where: { slug: categoryItem.slug, deletedAt: null }
 		});
@@ -168,9 +169,20 @@ async function executeDatabaseSeed(): Promise<void> {
 			}
 		});
 	}
-	console.log(`✅ Post categories seeded: ${postCategoriesList.length} items`);
+	console.log(`✅ Post categories seeded: ${masterPostCategories.length} items`);
 
-	// 5. Seed Services (Bilingual)
+	// 5. Seed Services (Bilingual EN + ID — 6 SMART Services)
+	const activeEnglishServiceSlugs = englishServices.map((item) => item.slug);
+	await prisma.service.updateMany({
+		where: {
+			lang: 'EN',
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeEnglishServiceSlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
+
 	for (const [index, serviceItem] of englishServices.entries()) {
 		const existingRecord = await prisma.service.findFirst({
 			where: { lang: 'EN', slug: serviceItem.slug, deletedAt: null }
@@ -218,6 +230,17 @@ async function executeDatabaseSeed(): Promise<void> {
 			}
 		});
 	}
+
+	const activeIndonesianServiceSlugs = indonesianServices.map((item) => item.slug);
+	await prisma.service.updateMany({
+		where: {
+			lang: 'ID',
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeIndonesianServiceSlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
 
 	for (const [index, serviceItem] of indonesianServices.entries()) {
 		const existingRecord = await prisma.service.findFirst({
@@ -268,266 +291,130 @@ async function executeDatabaseSeed(): Promise<void> {
 	}
 	console.log(`✅ Services seeded: ${englishServices.length * 2} items (EN + ID)`);
 
-	// 6. Seed Projects (Bilingual)
-	for (const [index, projectItem] of englishProjects.entries()) {
-		const existingRecord = await prisma.project.findFirst({
-			where: { lang: 'EN', slug: projectItem.slug, deletedAt: null }
-		});
-		const projectRecordId = existingRecord ? existingRecord.id : `proj-${projectItem.slug}-en`;
+	// 6. Works (Projects) — Dikelola manual via CMS; seeding dummy dilewati secara default
+	if (process.env.SEED_SAMPLE_PROJECTS === 'true' && englishProjects.length > 0) {
+		for (const [index, projectItem] of englishProjects.entries()) {
+			const existingRecord = await prisma.project.findFirst({
+				where: { lang: 'EN', slug: projectItem.slug, deletedAt: null }
+			});
+			const projectRecordId = existingRecord ? existingRecord.id : `proj-${projectItem.slug}-en`;
 
-		await prisma.project.upsert({
-			where: { id: projectRecordId },
-			update: {
-				lang: 'EN',
-				slug: projectItem.slug,
-				sortOrder: index + 1,
-				category: projectItem.category,
-				year: projectItem.year,
-				title: projectItem.title,
-				summary: projectItem.summary,
-				problem: projectItem.problem,
-				solution: projectItem.solution,
-				kpis: projectItem.kpis,
-				features: projectItem.features,
-				stack: projectItem.stack,
-				demoUrl: projectItem.links.demo,
-				githubUrl: projectItem.links.github,
-				related: projectItem.related,
-				thumbnailUrl: projectItem.thumbnail ?? '',
-				selected: projectItem.selected ?? false,
-				deletedAt: null
-			},
-			create: {
-				id: projectRecordId,
-				lang: 'EN',
-				slug: projectItem.slug,
-				sortOrder: index + 1,
-				category: projectItem.category,
-				year: projectItem.year,
-				title: projectItem.title,
-				summary: projectItem.summary,
-				problem: projectItem.problem,
-				solution: projectItem.solution,
-				kpis: projectItem.kpis,
-				features: projectItem.features,
-				stack: projectItem.stack,
-				demoUrl: projectItem.links.demo,
-				githubUrl: projectItem.links.github,
-				related: projectItem.related,
-				thumbnailUrl: projectItem.thumbnail ?? '',
-				selected: projectItem.selected ?? false,
-				createdBy: 'seed'
-			}
-		});
+			await prisma.project.upsert({
+				where: { id: projectRecordId },
+				update: {
+					lang: 'EN',
+					slug: projectItem.slug,
+					sortOrder: index + 1,
+					category: projectItem.category,
+					year: projectItem.year,
+					title: projectItem.title,
+					summary: projectItem.summary,
+					problem: projectItem.problem,
+					solution: projectItem.solution,
+					kpis: projectItem.kpis,
+					features: projectItem.features,
+					stack: projectItem.stack,
+					demoUrl: projectItem.links.demo,
+					githubUrl: projectItem.links.github,
+					related: projectItem.related,
+					thumbnailUrl: projectItem.thumbnail ?? '',
+					selected: projectItem.selected ?? false,
+					deletedAt: null
+				},
+				create: {
+					id: projectRecordId,
+					lang: 'EN',
+					slug: projectItem.slug,
+					sortOrder: index + 1,
+					category: projectItem.category,
+					year: projectItem.year,
+					title: projectItem.title,
+					summary: projectItem.summary,
+					problem: projectItem.problem,
+					solution: projectItem.solution,
+					kpis: projectItem.kpis,
+					features: projectItem.features,
+					stack: projectItem.stack,
+					demoUrl: projectItem.links.demo,
+					githubUrl: projectItem.links.github,
+					related: projectItem.related,
+					thumbnailUrl: projectItem.thumbnail ?? '',
+					selected: projectItem.selected ?? false,
+					createdBy: 'seed'
+				}
+			});
+		}
+
+		for (const [index, projectItem] of indonesianProjects.entries()) {
+			const existingRecord = await prisma.project.findFirst({
+				where: { lang: 'ID', slug: projectItem.slug, deletedAt: null }
+			});
+			const projectRecordId = existingRecord ? existingRecord.id : `proj-${projectItem.slug}-id`;
+
+			await prisma.project.upsert({
+				where: { id: projectRecordId },
+				update: {
+					lang: 'ID',
+					slug: projectItem.slug,
+					sortOrder: index + 1,
+					category: projectItem.category,
+					year: projectItem.year,
+					title: projectItem.title,
+					summary: projectItem.summary,
+					problem: projectItem.problem,
+					solution: projectItem.solution,
+					kpis: projectItem.kpis,
+					features: projectItem.features,
+					stack: projectItem.stack,
+					demoUrl: projectItem.links.demo,
+					githubUrl: projectItem.links.github,
+					related: projectItem.related,
+					thumbnailUrl: projectItem.thumbnail ?? '',
+					selected: projectItem.selected ?? false,
+					deletedAt: null
+				},
+				create: {
+					id: projectRecordId,
+					lang: 'ID',
+					slug: projectItem.slug,
+					sortOrder: index + 1,
+					category: projectItem.category,
+					year: projectItem.year,
+					title: projectItem.title,
+					summary: projectItem.summary,
+					problem: projectItem.problem,
+					solution: projectItem.solution,
+					kpis: projectItem.kpis,
+					features: projectItem.features,
+					stack: projectItem.stack,
+					demoUrl: projectItem.links.demo,
+					githubUrl: projectItem.links.github,
+					related: projectItem.related,
+					thumbnailUrl: projectItem.thumbnail ?? '',
+					selected: projectItem.selected ?? false,
+					createdBy: 'seed'
+				}
+			});
+		}
+		console.log(`✅ Projects seeded: ${englishProjects.length * 2} items (EN + ID)`);
+	} else {
+		console.log(
+			'⏭️  Projects seeding skipped (Works are managed manually via CMS; set SEED_SAMPLE_PROJECTS=true to override).'
+		);
 	}
 
-	for (const [index, projectItem] of indonesianProjects.entries()) {
-		const existingRecord = await prisma.project.findFirst({
-			where: { lang: 'ID', slug: projectItem.slug, deletedAt: null }
-		});
-		const projectRecordId = existingRecord ? existingRecord.id : `proj-${projectItem.slug}-id`;
-
-		await prisma.project.upsert({
-			where: { id: projectRecordId },
-			update: {
-				lang: 'ID',
-				slug: projectItem.slug,
-				sortOrder: index + 1,
-				category: projectItem.category,
-				year: projectItem.year,
-				title: projectItem.title,
-				summary: projectItem.summary,
-				problem: projectItem.problem,
-				solution: projectItem.solution,
-				kpis: projectItem.kpis,
-				features: projectItem.features,
-				stack: projectItem.stack,
-				demoUrl: projectItem.links.demo,
-				githubUrl: projectItem.links.github,
-				related: projectItem.related,
-				thumbnailUrl: projectItem.thumbnail ?? '',
-				selected: projectItem.selected ?? false,
-				deletedAt: null
-			},
-			create: {
-				id: projectRecordId,
-				lang: 'ID',
-				slug: projectItem.slug,
-				sortOrder: index + 1,
-				category: projectItem.category,
-				year: projectItem.year,
-				title: projectItem.title,
-				summary: projectItem.summary,
-				problem: projectItem.problem,
-				solution: projectItem.solution,
-				kpis: projectItem.kpis,
-				features: projectItem.features,
-				stack: projectItem.stack,
-				demoUrl: projectItem.links.demo,
-				githubUrl: projectItem.links.github,
-				related: projectItem.related,
-				thumbnailUrl: projectItem.thumbnail ?? '',
-				selected: projectItem.selected ?? false,
-				createdBy: 'seed'
-			}
-		});
-	}
-
-	// Tambahkan Proyek Tambahan (Platform CMS Portofolio rizzzdev)
-	const existingPortfolioCmsEn = await prisma.project.findFirst({
-		where: { lang: 'EN', slug: 'rizzzdev-portfolio-cms', deletedAt: null }
-	});
-	const portfolioCmsEnId = existingPortfolioCmsEn ? existingPortfolioCmsEn.id : 'proj-01-en';
-
-	await prisma.project.upsert({
-		where: { id: portfolioCmsEnId },
-		update: {
+	// 7. Seed Posts (Bilingual EN + ID — 8 Credible & Persuasive Articles)
+	const activeEnglishPostSlugs = englishPosts.map((item) => item.slug);
+	await prisma.post.updateMany({
+		where: {
 			lang: 'EN',
-			slug: 'rizzzdev-portfolio-cms',
-			sortOrder: 7,
-			category: 'fullstack',
-			year: '2026',
-			title: 'rizzzdev Portfolio CMS Platform',
-			summary:
-				'A unified high-performance portfolio and content management system built with Bun and SvelteKit.',
-			problem:
-				'Managing two separate codebases created deployment latency and inconsistent authentication state.',
-			solution: [
-				'Unified into a single Bun 1.4+ runtime with SvelteKit 2',
-				'Type-safe Prisma v7 contract'
-			],
-			kpis: [
-				{ value: '100%', label: 'Type safety' },
-				{ value: '<50ms', label: 'Server response time' },
-				{ value: 'Zero', label: 'External auth dependencies' }
-			],
-			features: [
-				{ value: '01', label: 'Fullstack CMS with SSR' },
-				{ value: '02', label: 'Deterministic 4-State UI Matrix' },
-				{ value: '03', label: 'Role-based access' }
-			],
-			stack: ['bun', 'svelte', 'typescript', 'tailwind', 'postgresql', 'prisma'],
-			demoUrl: 'https://rizzz.dev',
-			githubUrl: 'https://github.com/rizzzdev/rizzzdev',
-			related: ['aurora-commerce'],
-			thumbnailUrl: '/assets/projects/portfolio-cms.webp',
-			selected: true,
-			deletedAt: null
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeEnglishPostSlugs }
 		},
-		create: {
-			id: portfolioCmsEnId,
-			lang: 'EN',
-			slug: 'rizzzdev-portfolio-cms',
-			sortOrder: 7,
-			category: 'fullstack',
-			year: '2026',
-			title: 'rizzzdev Portfolio CMS Platform',
-			summary:
-				'A unified high-performance portfolio and content management system built with Bun and SvelteKit.',
-			problem:
-				'Managing two separate codebases created deployment latency and inconsistent authentication state.',
-			solution: [
-				'Unified into a single Bun 1.4+ runtime with SvelteKit 2',
-				'Type-safe Prisma v7 contract'
-			],
-			kpis: [
-				{ value: '100%', label: 'Type safety' },
-				{ value: '<50ms', label: 'Server response time' },
-				{ value: 'Zero', label: 'External auth dependencies' }
-			],
-			features: [
-				{ value: '01', label: 'Fullstack CMS with SSR' },
-				{ value: '02', label: 'Deterministic 4-State UI Matrix' },
-				{ value: '03', label: 'Role-based access' }
-			],
-			stack: ['bun', 'svelte', 'typescript', 'tailwind', 'postgresql', 'prisma'],
-			demoUrl: 'https://rizzz.dev',
-			githubUrl: 'https://github.com/rizzzdev/rizzzdev',
-			related: ['aurora-commerce'],
-			thumbnailUrl: '/assets/projects/portfolio-cms.webp',
-			selected: true,
-			createdBy: 'seed'
-		}
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
 	});
 
-	const existingPortfolioCmsId = await prisma.project.findFirst({
-		where: { lang: 'ID', slug: 'platform-cms-portofolio-rizzzdev', deletedAt: null }
-	});
-	const portfolioCmsIdId = existingPortfolioCmsId ? existingPortfolioCmsId.id : 'proj-01-id';
-
-	await prisma.project.upsert({
-		where: { id: portfolioCmsIdId },
-		update: {
-			lang: 'ID',
-			slug: 'platform-cms-portofolio-rizzzdev',
-			sortOrder: 7,
-			category: 'fullstack',
-			year: '2026',
-			title: 'Platform CMS Portofolio rizzzdev',
-			summary:
-				'Sistem portofolio dan manajemen konten terpadu berperforma tinggi berbasis Bun dan SvelteKit.',
-			problem:
-				'Mengelola 2 codebase terpisah menimbulkan latensi deployment dan inkonsistensi autentikasi.',
-			solution: [
-				'Unifikasi ke runtime Bun 1.4+ tunggal dengan SvelteKit 2',
-				'Kontrak data type-safe Prisma v7'
-			],
-			kpis: [
-				{ value: '100%', label: 'Type-safety' },
-				{ value: '<50ms', label: 'Response time' },
-				{ value: 'Nol', label: 'Ketergantungan library luar' }
-			],
-			features: [
-				{ value: '01', label: 'CMS Fullstack dengan SSR aktif' },
-				{ value: '02', label: 'Matriks 4-State UI' },
-				{ value: '03', label: 'Manajemen hak akses aman' }
-			],
-			stack: ['bun', 'svelte', 'typescript', 'tailwind', 'postgresql', 'prisma'],
-			demoUrl: 'https://rizzz.dev',
-			githubUrl: 'https://github.com/rizzzdev/rizzzdev',
-			related: ['aurora-commerce'],
-			thumbnailUrl: '/assets/projects/portfolio-cms.webp',
-			selected: true,
-			deletedAt: null
-		},
-		create: {
-			id: portfolioCmsIdId,
-			lang: 'ID',
-			slug: 'platform-cms-portofolio-rizzzdev',
-			sortOrder: 7,
-			category: 'fullstack',
-			year: '2026',
-			title: 'Platform CMS Portofolio rizzzdev',
-			summary:
-				'Sistem portofolio dan manajemen konten terpadu berperforma tinggi berbasis Bun dan SvelteKit.',
-			problem:
-				'Mengelola 2 codebase terpisah menimbulkan latensi deployment dan inkonsistensi autentikasi.',
-			solution: [
-				'Unifikasi ke runtime Bun 1.4+ tunggal dengan SvelteKit 2',
-				'Kontrak data type-safe Prisma v7'
-			],
-			kpis: [
-				{ value: '100%', label: 'Type-safety' },
-				{ value: '<50ms', label: 'Response time' },
-				{ value: 'Nol', label: 'Ketergantungan library luar' }
-			],
-			features: [
-				{ value: '01', label: 'CMS Fullstack dengan SSR aktif' },
-				{ value: '02', label: 'Matriks 4-State UI' },
-				{ value: '03', label: 'Manajemen hak akses aman' }
-			],
-			stack: ['bun', 'svelte', 'typescript', 'tailwind', 'postgresql', 'prisma'],
-			demoUrl: 'https://rizzz.dev',
-			githubUrl: 'https://github.com/rizzzdev/rizzzdev',
-			related: ['aurora-commerce'],
-			thumbnailUrl: '/assets/projects/portfolio-cms.webp',
-			selected: true,
-			createdBy: 'seed'
-		}
-	});
-	console.log(`✅ Projects seeded: ${(englishProjects.length + 1) * 2} items (EN + ID)`);
-
-	// 7. Seed Posts (Bilingual)
 	for (const [index, postItem] of englishPosts.entries()) {
 		const existingRecord = await prisma.post.findFirst({
 			where: { lang: 'EN', slug: postItem.slug, deletedAt: null }
@@ -570,6 +457,17 @@ async function executeDatabaseSeed(): Promise<void> {
 		});
 	}
 
+	const activeIndonesianPostSlugs = indonesianPosts.map((item) => item.slug);
+	await prisma.post.updateMany({
+		where: {
+			lang: 'ID',
+			createdBy: 'seed',
+			deletedAt: null,
+			slug: { notIn: activeIndonesianPostSlugs }
+		},
+		data: { deletedAt: new Date(), deletedBy: 'seed' }
+	});
+
 	for (const [index, postItem] of indonesianPosts.entries()) {
 		const existingRecord = await prisma.post.findFirst({
 			where: { lang: 'ID', slug: postItem.slug, deletedAt: null }
@@ -611,124 +509,7 @@ async function executeDatabaseSeed(): Promise<void> {
 			}
 		});
 	}
-
-	// Post Tambahan (Single-Runtime Architecture)
-	const existingPostSingleRuntimeEn = await prisma.post.findFirst({
-		where: { lang: 'EN', slug: 'single-runtime-architecture-bun-sveltekit', deletedAt: null }
-	});
-	const postSingleRuntimeEnId = existingPostSingleRuntimeEn
-		? existingPostSingleRuntimeEn.id
-		: 'post-01-en';
-
-	await prisma.post.upsert({
-		where: { id: postSingleRuntimeEnId },
-		update: {
-			lang: 'EN',
-			slug: 'single-runtime-architecture-bun-sveltekit',
-			sortOrder: 4,
-			status: 'PUBLISHED',
-			category: 'architecture',
-			date: '2026-02-15',
-			title: 'Single-Runtime Fullstack Architecture with Bun & SvelteKit 2',
-			excerpt:
-				'How unifying the frontend and backend into a single Bun runtime cut deployment overhead and eliminated impedance mismatch.',
-			body: [
-				'Modern web development often overcomplicates deployment with multiple isolated containers for frontend and backend.'
-			],
-			faq: [
-				{
-					q: 'Why Bun over Node.js?',
-					a: 'Native TypeScript execution, instant startup, and built-in SQLite/PostgreSQL driver support.'
-				}
-			],
-			related: ['core-web-vitals-conversion-rate'],
-			thumbnailUrl: '/assets/blog/single-runtime.webp',
-			deletedAt: null
-		},
-		create: {
-			id: postSingleRuntimeEnId,
-			lang: 'EN',
-			slug: 'single-runtime-architecture-bun-sveltekit',
-			sortOrder: 4,
-			status: 'PUBLISHED',
-			category: 'architecture',
-			date: '2026-02-15',
-			title: 'Single-Runtime Fullstack Architecture with Bun & SvelteKit 2',
-			excerpt:
-				'How unifying the frontend and backend into a single Bun runtime cut deployment overhead and eliminated impedance mismatch.',
-			body: [
-				'Modern web development often overcomplicates deployment with multiple isolated containers for frontend and backend.'
-			],
-			faq: [
-				{
-					q: 'Why Bun over Node.js?',
-					a: 'Native TypeScript execution, instant startup, and built-in SQLite/PostgreSQL driver support.'
-				}
-			],
-			related: ['core-web-vitals-conversion-rate'],
-			thumbnailUrl: '/assets/blog/single-runtime.webp',
-			createdBy: 'seed'
-		}
-	});
-
-	const existingPostSingleRuntimeId = await prisma.post.findFirst({
-		where: { lang: 'ID', slug: 'arsitektur-fullstack-satu-runtime-bun-sveltekit', deletedAt: null }
-	});
-	const postSingleRuntimeIdId = existingPostSingleRuntimeId
-		? existingPostSingleRuntimeId.id
-		: 'post-01-id';
-
-	await prisma.post.upsert({
-		where: { id: postSingleRuntimeIdId },
-		update: {
-			lang: 'ID',
-			slug: 'arsitektur-fullstack-satu-runtime-bun-sveltekit',
-			sortOrder: 4,
-			status: 'PUBLISHED',
-			category: 'architecture',
-			date: '2026-02-15',
-			title: 'Arsitektur Fullstack Satu Runtime dengan Bun & SvelteKit 2',
-			excerpt:
-				'Bagaimana menyatukan frontend dan backend ke dalam runtime Bun tunggal memangkas kerumitan deployment.',
-			body: [
-				'Pengembangan web modern seringkali memperumit deployment dengan memisahkan frontend dan backend secara berlebihan.'
-			],
-			faq: [
-				{
-					q: 'Mengapa Bun dibandingkan Node.js?',
-					a: 'Eksekusi TypeScript asli, waktu nyala instan, dan performa I/O tinggi.'
-				}
-			],
-			related: ['core-web-vitals-conversion-rate'],
-			thumbnailUrl: '/assets/blog/single-runtime.webp',
-			deletedAt: null
-		},
-		create: {
-			id: postSingleRuntimeIdId,
-			lang: 'ID',
-			slug: 'arsitektur-fullstack-satu-runtime-bun-sveltekit',
-			sortOrder: 4,
-			status: 'PUBLISHED',
-			category: 'architecture',
-			date: '2026-02-15',
-			title: 'Arsitektur Fullstack Satu Runtime dengan Bun & SvelteKit 2',
-			excerpt:
-				'Bagaimana menyatukan frontend dan backend ke dalam runtime Bun tunggal memangkas kerumitan deployment.',
-			body: [
-				'Pengembangan web modern seringkali memperumit deployment dengan memisahkan frontend dan backend secara berlebihan.'
-			],
-			faq: [
-				{
-					q: 'Mengapa Bun dibandingkan Node.js?',
-					a: 'Eksekusi TypeScript asli, waktu nyala instan, dan performa I/O tinggi.'
-				}
-			],
-			related: ['core-web-vitals-conversion-rate'],
-			thumbnailUrl: '/assets/blog/single-runtime.webp',
-			createdBy: 'seed'
-		}
-	});
-	console.log(`✅ Posts seeded: ${(englishPosts.length + 1) * 2} items (EN + ID)`);
+	console.log(`✅ Posts seeded: ${englishPosts.length * 2} items (EN + ID)`);
 
 	console.log('🎉 Idempotent database seeding completed successfully!');
 }

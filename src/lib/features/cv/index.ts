@@ -24,6 +24,7 @@ const ROLE_GROUP: Record<string, CvSkillGroupKey> = {
 	Animation: 'frontend',
 	'UI Development': 'frontend',
 	'Data Visualization': 'frontend',
+	Testing: 'frontend',
 	Realtime: 'backend',
 	Database: 'backend',
 	ORM: 'backend',
@@ -36,6 +37,7 @@ const ROLE_GROUP: Record<string, CvSkillGroupKey> = {
 	Infrastructure: 'cloud',
 	Monitoring: 'cloud',
 	Containers: 'cloud',
+	'Version Control': 'cloud',
 	Payments: 'integrations',
 	CMS: 'integrations'
 };

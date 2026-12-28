@@ -2,153 +2,303 @@ import type { Post } from './types';
 
 export const posts: Post[] = [
 	{
+		slug: 'excel-whatsapp-to-custom-web-dashboard',
+		category: 'business-strategy',
+		date: '2026-12-20',
+		title: 'When Should a Business Move from Excel & WhatsApp to a Custom Web App?',
+		excerpt:
+			'Spreadsheets and chat threads help you start fast, but silent data leaks eat profit as volume rises. Spot the four tipping points and migrate safely.',
+		body: [
+			'Most growing businesses begin on the exact same stack: incoming customer orders in WhatsApp, inventory and revenue tracked in Excel or Google Sheets, and payment screenshots forwarded manually between staff.',
+			'That workflow is flexible on day one, yet turns brittle the moment daily transactions multiply. Knowing when to move to a [custom web application](/services/custom-web-applications) saves months of hidden operational drag.',
+			'## Four signs your spreadsheet workflow has hit its ceiling',
+			'You do not need custom software just for the sake of having an app. You need it when manual coordination costs more hours and errors than building a focused system:',
+			'1. **Order details get buried in chat threads.** Staff spend minutes scrolling back through messages to answer a simple "has this order shipped?" question.',
+			'2. **Stock counts drift from reality.** Two admins edit the same sheet or forget to log a manual refund, causing oversold items and awkward customer apologies.',
+			'3. **Reporting waits for manual end-of-day recaps.** Founders cannot check real-time revenue, pending invoices, or team workload without messaging an admin.',
+			'4. **Every employee sees everything.** A spreadsheet rarely gives granular permission boundaries between cashier, warehouse, and finance roles.',
+			'## Why a hybrid transition beats a sudden overhaul',
+			'Teams often resist new systems because they fear losing the speed of Excel. The cleanest solution is a custom web dashboard built with **CSV and Excel import/export** right beside automated workflows.',
+			'Operational entries, payment webhooks, and role approvals live safely in a centralized PostgreSQL database, while finance or management can still download clean reports anytime.',
+			'## Start with a scoped discovery call',
+			'Instead of buying bloated off-the-shelf software you only use 20% of, start by mapping your exact bottleneck in a [30-minute discovery call](/#contact). We identify which manual steps drain the most time and ship a focused MVP in 4–6 weeks.'
+		],
+		related: ['custom-web-app-vs-template-roi', 'tanda-jasa-web-developer-profesional'],
+		faq: [
+			{
+				q: 'When is the right time to migrate from Excel and WhatsApp?',
+				a: 'Usually once two or more admins handle daily orders concurrently, stock or payment discrepancies happen weekly, or owners wait hours for manual revenue recaps.'
+			},
+			{
+				q: 'Will non-technical staff struggle with a custom web dashboard?',
+				a: 'No. Because the interface is designed around your exact daily steps—not generic ERP menus—staff typically adapt faster, especially with guided training and Excel export preserved.'
+			},
+			{
+				q: 'Can existing spreadsheet records be imported without losing history?',
+				a: 'Yes. Historical customer lists, product catalogs, and opening balances are cleaned and migrated into the new database before launch with zero downtime.'
+			}
+		]
+	},
+	{
+		slug: 'custom-web-app-vs-template-roi',
+		category: 'business-strategy',
+		date: '2026-12-10',
+		title: 'Custom Web App vs. Ready-Made Templates: Which Delivers Better 12-Month ROI?',
+		excerpt:
+			'Templates look cheaper on day one, until plugin conflicts, slow load times, and rigid workflows stall growth. Compare total cost of ownership objectively.',
+		body: [
+			'Every business owner faces the same early fork in the road: launch quickly on a pre-built template or invest in a custom-engineered web platform. Choosing poorly either overspends on simple needs or traps growing operations in brittle workarounds.',
+			'## Where templates and SaaS builders shine',
+			'A template or lightweight builder is completely rational when your goal is validating an early offer with standard brochure pages and a simple contact link. If your workflow matches what the tool does out of the box, do not over-engineer.',
+			'The friction starts when your business relies on custom pricing logic, multi-role approvals, local payment gateways, or strict performance budgets.',
+			'## Hidden costs over a 12-month horizon',
+			'Looking beyond the initial launch week reveals four areas where ready-made stacks quietly charge interest:',
+			'1. **Plugin sprawl and security patches.** Stacking third-party extensions for forms, caching, SEO, and user roles creates version conflicts and maintenance risk.',
+			'2. **Slow mobile performance.** Bloated theme scripts drag down Core Web Vitals, raising bounce rates on paid ads and lowering organic search visibility.',
+			'3. **Recurring per-seat or feature lock-in.** Monthly SaaS add-ons climb every time you add staff accounts or custom automation.',
+			'4. **Workflow compromises.** Your team invents manual side-spreadsheets because the template cannot model your actual approval or inventory flow.',
+			'## Making the decision with clarity',
+			'With [custom web applications](/services/custom-web-applications) or a [conversion-focused business website](/services/business-websites-landing-pages), you own 100% of the code, keep only the features your team uses, and enforce sub-2-second speed.',
+			'Not sure which path fits your current stage? Book a [discovery call](/#contact) so we can evaluate your goals objectively—and if a simpler setup makes more sense right now, I will tell you upfront.'
+		],
+		related: ['excel-whatsapp-to-custom-web-dashboard', 'website-ramai-tapi-sepi-order'],
+		faq: [
+			{
+				q: 'When is a simple business website enough instead of a custom web app?',
+				a: 'When your main goal is credibility, clear service pages, and lead capture via WhatsApp or forms without multi-role accounts or complex internal workflows.'
+			},
+			{
+				q: 'Why do you quote after a discovery call instead of posting a fixed price menu?',
+				a: 'Two websites rarely share the same integrations, data migration, or security scope. A 20–30 minute discovery call prevents you from overpaying for features you do not need.'
+			},
+			{
+				q: 'Do custom websites cost more to maintain every month?',
+				a: 'Not necessarily. Clean modern stacks without heavy plugin layers run lean on affordable VPS or edge hosting and rarely break during routine dependency updates.'
+			}
+		]
+	},
+	{
+		slug: 'website-ramai-tapi-sepi-order',
+		category: 'frontend',
+		date: '2026-11-28',
+		title: "High Traffic, Zero Inquiries? Fixing Your Website's Conversion Architecture",
+		excerpt:
+			'Ads and SEO bring visitors, yet your inbox stays quiet. Uncover the five frontend UX bottlenecks quietly killing leads before users ever reach your form.',
+		body: [
+			'Driving traffic through ads or search is only half the funnel. Many businesses celebrate rising analytics graphs while wondering why WhatsApp messages and inquiry forms barely move.',
+			'In most audits, the problem is not traffic quality—it is conversion architecture on the page itself.',
+			'## Five conversion leaks hiding in plain sight',
+			'Visitors decide within seconds whether to stay or leave. Here are the five most common leaks I fix during [business website](/services/business-websites-landing-pages) and [frontend engineering](/services/frontend-engineering) engagements:',
+			'1. **Vague above-the-fold messaging.** Clever slogans hide what you actually sell, who it serves, and what step the visitor should take next.',
+			'2. **Mobile load lag over 3 seconds.** Uncompressed hero assets and blocking third-party scripts make smartphone visitors bounce before seeing your offer.',
+			'3. **High-friction contact forms.** Asking ten mandatory fields before trust is established kills intent—a short inquiry or direct discovery call path converts far better.',
+			'4. **Missing proof of engineering competence.** Claims without concrete deliverables, measurable outcomes, or transparent process steps trigger buyer skepticism.',
+			'5. **Visual layout shifts while scrolling.** Elements jumping as fonts or images load cause mis-taps and signal an unpolished brand.',
+			'## Turning structure into measurable inquiries',
+			'High-converting pages pair clear hierarchy with ruthless speed: sub-2-second mobile rendering, plain-language problem statements, scannable outcomes, and persistent access to next steps.',
+			'If your traffic already exists but conversions lag, schedule a [discovery call](/#contact) to review your live funnel and identify quick structural wins.'
+		],
+		related: ['core-web-vitals-conversion-rate', 'custom-web-app-vs-template-roi'],
+		faq: [
+			{
+				q: 'How fast should a business landing page load on mobile connections?',
+				a: 'Ideally under 2 seconds for the primary view (LCP under 2.5s), ensuring paid ad clicks do not bounce before reading your headline.'
+			},
+			{
+				q: 'Do we need a full website rebuild to improve conversion rates?',
+				a: 'Often no. Rewriting above-the-fold clarity, optimizing media payloads, and simplifying CTA paths on key landing pages can lift inquiries in weeks.'
+			},
+			{
+				q: 'How do we measure whether conversion changes actually worked?',
+				a: 'Every CTA click, form submission, and scroll milestone is wired to privacy-friendly analytics so before-and-after conversion rates are unmistakable.'
+			}
+		]
+	},
+	{
+		slug: 'risiko-vibe-coding-produksi-tanpa-audit',
+		category: 'architecture',
+		date: '2026-11-15',
+		title: 'The Hidden Risks of Shipping AI-Generated "Vibe Code" Without an Audit',
+		excerpt:
+			'AI coding tools build prototypes in hours, yet production failures happen silently. Spot the critical security and architecture traps before customers hit them.',
+		body: [
+			'AI-assisted coding tools like Cursor, Claude Code, and instant app builders let founders ship working prototypes faster than ever. That speed is genuinely valuable for validating ideas.',
+			'The danger begins when an unreviewed prototype is pushed straight to production with real customer data, payments, and live user accounts.',
+			'## Where AI-generated prototypes quietly break',
+			'AI optimizes for code that looks plausible in the happy path, not adversarial edge cases or long-term maintainability. During [code rescue and audit](/services/code-rescue-refactoring) reviews, four issues appear repeatedly:',
+			'1. **Exposed secrets and client-side trust.** API keys placed in client bundles or role checks enforced only in UI visibility instead of server handlers.',
+			'2. **Missing input validation and race conditions.** Double-clicked checkout or booking requests creating duplicate records because database transactions lack locks.',
+			'3. **N+1 database queries.** Pages feel instant with 10 test rows, then stall completely once real tables reach thousands of entries.',
+			'4. **Spaghetti state and duplicated logic.** Each prompt adds another patch file until changing one feature silently breaks three unrelated screens.',
+			'## Rescue without throwing away your momentum',
+			'Discovering structural debt does not mean starting over from zero. Vertical-slice refactoring fixes high-risk boundaries first—environment secrets, server validation, query indexes, and automated Playwright smoke tests on critical flows.',
+			'If your AI-built MVP is hitting bugs, slow queries, or security doubts before launch, book a [discovery call](/#contact) for a 5-day diagnostic audit.'
+		],
+		related: ['single-runtime-architecture-bun-sveltekit', 'tanda-jasa-web-developer-profesional'],
+		faq: [
+			{
+				q: 'Is an app built with AI coding tools safe for real customer transactions?',
+				a: 'Only after verifying server-side authentication, role permissions, input validation, environment secret isolation, and database transaction safety.'
+			},
+			{
+				q: 'Does a code audit mean rewriting the entire application from scratch?',
+				a: 'Rarely. Most MVPs keep their core product idea while critical security boundaries, slow queries, and tangled modules are refactored incrementally.'
+			},
+			{
+				q: 'How quickly can a senior engineer audit a stalled AI-built codebase?',
+				a: 'A structured security, dependency, and architecture audit delivers a prioritized severity roadmap within 5 business days.'
+			}
+		]
+	},
+	{
+		slug: 'roadmap-belajar-web-dev-pelajar-mahasiswa-era-ai',
+		category: 'mentoring',
+		date: '2026-10-30',
+		title: 'Web Dev Roadmap for Students in the AI Era: Master Fundamentals, Not Just Prompts',
+		excerpt:
+			'A practical learning path for high school and university students: build real fundamentals, practice Controlled Vibe Coding, and ship live portfolio projects.',
+		body: [
+			'Many vocational school (SMK) and university students ask whether learning web programming still matters now that AI can generate whole components in seconds.',
+			'The answer is clear: syntax memorization is less valuable, while **understanding system behavior, debugging, and architecture** is worth more than ever. When AI generates buggy code, only developers who understand fundamentals can diagnose and fix it.',
+			'## A realistic 4-stage student roadmap',
+			'Instead of jumping blindly into ten frameworks at once, follow this sequence inside [1-on-1 student mentoring](/services/web-coding-tutoring-mentoring):',
+			'1. **Web structure & layout mastery.** Semantic HTML, responsive Tailwind CSS, and browser DevTools inspection until layouts behave predictably on mobile.',
+			'2. **JavaScript, TypeScript & Git discipline.** Asynchronous flows, DOM events, type safety, and clean commit habits on GitHub.',
+			'3. **Backend logic & relational data.** How HTTP requests, authentication sessions, REST APIs, and PostgreSQL tables actually connect.',
+			'4. **One complete deployed project.** Build and ship a real web application using Next.js or SvelteKit—ideal for coursework, competitions, or your thesis.',
+			'## Practicing Controlled Vibe Coding',
+			'In mentoring sessions, students are not banned from using AI—they learn **Controlled Vibe Coding**: writing clear specifications first, reading every generated diff, tracing network errors, and verifying security basics.',
+			'Ready to level up your coursework, thesis project, or first portfolio? Schedule a free [20-minute discovery call](/#contact) so we can map your personal study syllabus.'
+		],
+		related: [
+			'risiko-vibe-coding-produksi-tanpa-audit',
+			'single-runtime-architecture-bun-sveltekit'
+		],
+		faq: [
+			{
+				q: 'Can high school or non-IT university students join 1-on-1 coding mentoring?',
+				a: 'Yes. The syllabus starts from your current baseline—whether you are writing your first HTML page or building a fullstack thesis system.'
+			},
+			{
+				q: 'Can tutoring sessions focus on my university assignment or final-year thesis?',
+				a: 'Yes. Sessions include guided architecture design, live debugging, code explanations so you are ready for defense questions, and deployment.'
+			},
+			{
+				q: 'How is the learning plan decided before starting?',
+				a: 'During a free 20-minute discovery call, we review your goals, deadline, and current skills to build a structured session-by-session roadmap.'
+			}
+		]
+	},
+	{
+		slug: 'tanda-jasa-web-developer-profesional',
+		category: 'business-strategy',
+		date: '2026-10-14',
+		title: '7 Non-Negotiable Standards to Check Before Hiring a Web Developer',
+		excerpt:
+			'Protect your budget and timeline before signing any web project. Use this seven-point engineering checklist to separate reliable partners from risky shortcuts.',
+		body: [
+			'Hiring a web developer without a technical background feels risky. Proposals sound similar, yet outcomes range from dependable business assets to abandoned repositories and broken logins.',
+			'Before committing your project, verify seven concrete standards that any professional developer or partner should welcome.',
+			'## Seven standards that protect your business',
+			'1. **100% ownership of domain, hosting, and Git code.** Accounts and source repositories must stay under your control—never locked inside a vendor account.',
+			'2. **Discovery before quoting.** Reliable developers diagnose your workflow and goals before naming timelines or fixed scope.',
+			'3. **Weekly visible progress on a staging link.** You should click through real working software every week, not wait silently for two months.',
+			'4. **Measurable acceptance criteria.** Speed targets (Lighthouse 95+), mobile responsiveness, and role permissions are written clearly in the proposal.',
+			'5. **Automated checks and backups.** Critical forms, auth, and database migrations are tested rather than eyeballed.',
+			'6. **Clean handover documentation.** Training walkthroughs and admin guides ensure your team is never helpless after launch.',
+			'7. **Defined post-launch support.** A clear warranty window and optional [Web Care maintenance](/services/performance-cloud-maintenance) protect your investment after day one.',
+			'## Test the process firsthand',
+			'Every project at rizzz.dev follows these exact seven guardrails. Start with a [free discovery call](/#contact) to review your scope with zero obligation.'
+		],
+		related: ['custom-web-app-vs-template-roi', 'excel-whatsapp-to-custom-web-dashboard'],
+		faq: [
+			{
+				q: 'Who owns the source code and domain once the project finishes?',
+				a: 'You do. Domain ownership, cloud accounts, and the full Git repository remain 100% under your business control.'
+			},
+			{
+				q: 'What actually happens during the first discovery call?',
+				a: 'We walk through your current bottlenecks, users, and target launch window—followed by a clear written proposal and architecture outline.'
+			},
+			{
+				q: 'What happens if a bug appears after the website goes live?',
+				a: 'Every build includes a 30-day post-launch warranty covering bug fixes, plus optional ongoing Web Care for updates, monitoring, and backups.'
+			}
+		]
+	},
+	{
 		slug: 'core-web-vitals-conversion-rate',
 		category: 'performance',
-		date: 'Mar 2026',
+		date: '2026-09-25',
 		title: 'Why Core Web Vitals Still Decide Your Conversion Rate',
 		excerpt:
-			'Every 100ms of load time you save is real revenue. How I audit, fix and keep performance past 95 — permanently.',
+			'Every 100ms of load time you save protects ad spend and checkout completion. How systematic audits push Core Web Vitals past 95 permanently.',
 		body: [
-			"Google's search ranking treats speed as a ranking factor, but the far bigger story is what speed does to your own funnel. A 100ms improvement in Largest Contentful Paint correlates with measurable lifts in conversion — and for e-commerce, that's often 1–2% of revenue. At scale, that pays for an entire performance program many times over.",
+			"Google's search ranking treats speed as a page experience signal, yet the bigger revenue story happens inside your own conversion funnel. Saving even 100ms on Largest Contentful Paint lifts engagement and lowers bounce rates—especially on mobile 4G networks.",
 			'## Why speed decides conversion',
-			"Slow pages punish you twice. First, they rank lower: Core Web Vitals are part of Google's page experience signals, so a slow site loses visibility it already earned. Second, and more expensive, they convert worse: visitors abandon pages that take more than a couple of seconds to become interactive, and they remember the experience. A user who waits is a user who doubts — and doubt is the enemy of checkout.",
-			'The data is consistent across industries. Every 100ms of load time saved lifts conversion by roughly 0.1–1% depending on the vertical, and the effect is strongest exactly where it matters most: mobile traffic, emerging markets and high-latency connections. Speed is not a cosmetic improvement. It is a revenue lever with a measurable slope.',
+			'Slow pages punish businesses twice: lower organic visibility and lost buyer intent while pages hang. Visitors who wait become visitors who doubt, and doubt kills form submissions and checkouts.',
 			'## The three metrics that actually matter',
-			'Core Web Vitals are three, and each measures a different kind of pain:',
-			'**LCP — Largest Contentful Paint.** How long until the main content (usually a hero image, headline or product shot) renders. This is the "is anything happening?" metric. Target: under 2.5 seconds.',
-			'**INP — Interaction to Next Paint.** How quickly the page responds to taps and clicks. This replaced FID and captures the modern reality that apps feel slow when interactions lag. Target: under 200ms.',
-			'**CLS — Cumulative Layout Shift.** How much the page jumps around while loading, which makes users mis-tap and lose their place. Target: under 0.1.',
-			'Most teams are surprised by what a real audit surfaces: an oversized hero image, a third-party script on the critical path, fonts that block rendering, or a database query that runs on every page view. The metrics are just the symptoms — the fixes are always upstream.',
-			'## A process, not a plugin',
-			"The fix isn't a plugin or a CDN checkbox. It's a process: measure on real devices, find the three worst offenders, ship fixes in priority order, and enforce budgets in CI so regressions never ship. That's the difference between a one-time patch and speed as a permanent property of your product.",
-			'Concretely, a working performance pass looks like this:',
-			'1. **Measure on real devices.** Lab scores in Lighthouse are a starting point, but field data from CrUX tells you what actual users experience.',
-			'2. **Find the three worst offenders.** Every site has them: a fat image, a blocking script, a slow API. Fix the top three and you fix 80% of the problem.',
-			'3. **Ship in priority order.** Largest impact first, smallest effort first — and always with a before/after measurement.',
-			'4. **Enforce budgets in CI.** If a new bundle pushes LCP over budget, the build fails. Speed becomes a contract, not a hope.',
-			'## The business case',
-			"The good news: most teams are three focused sprints away from 90+. The better news: the same work that makes a site fast also makes it cheaper to host and easier to maintain. Faster pages mean fewer server resources, smaller payloads and a codebase that hasn't accumulated performance patches. Speed compounds — the same way slow does.",
-			'## FAQ',
-			'**Does Google actually use Core Web Vitals as a ranking factor?**',
-			'Yes — they are part of the page experience signals used in ranking, alongside mobile-friendliness and safe browsing. Speed also drives conversion directly, which is the larger effect for most businesses.',
-			'**How long does a performance audit and fix take?**',
-			'Most sites reach 90+ on mobile and desktop within three focused sprints. The audit itself takes a few days; the fixes depend on the offenders found.',
-			'**Can I keep all my third-party scripts and still pass?**',
-			"Often yes, if they are loaded async or deferred off the critical path. The audit tells you exactly which scripts are costing you seconds — you don't have to guess."
+			'Core Web Vitals measure three concrete user frustrations:',
+			'- **LCP — Largest Contentful Paint (target < 2.5s):** How quickly the main headline, hero visual, or product view appears.',
+			'- **INP — Interaction to Next Paint (target < 200ms):** How immediately the interface responds to clicks and taps.',
+			'- **CLS — Cumulative Layout Shift (target < 0.1):** How stable elements stay while fonts and media finish loading.',
+			'## A disciplined four-step pass',
+			'Lasting performance comes from [systematic engineering](/services/performance-cloud-maintenance), never a quick plugin checkbox:',
+			'1. **Measure real-device telemetry** using CrUX field data alongside Lighthouse.',
+			'2. **Eliminate the top three bottlenecks**—usually uncompressed images, render-blocking scripts, and unindexed queries.',
+			'3. **Ship prioritized fixes** with verified before-and-after measurements.',
+			'4. **Enforce performance budgets in CI** so future releases never silently regress.',
+			'Want to know exactly where your live site is leaking speed? Book a [discovery call](/#contact) for a baseline performance diagnostic.'
 		],
-		related: ['hidden-cost-of-technical-debt', 'accessibility-is-a-growth-strategy'],
+		related: ['website-ramai-tapi-sepi-order', 'single-runtime-architecture-bun-sveltekit'],
 		faq: [
 			{
 				q: 'Does Google actually use Core Web Vitals as a ranking factor?',
-				a: 'Yes — they are part of the page experience signals used in ranking, alongside mobile-friendliness and safe browsing. Speed also drives conversion directly, which is the larger effect for most businesses.'
+				a: 'Yes—they are part of page experience ranking signals alongside mobile usability and HTTPS. Even more importantly, faster load times raise conversion rates directly.'
 			},
 			{
-				q: 'How long does a performance audit and fix take?',
-				a: 'Most sites reach 90+ on mobile and desktop within three focused sprints. The audit itself takes a few days; the fixes depend on the offenders found.'
+				q: 'How long does a performance audit and optimization pass take?',
+				a: 'A full diagnostic audit completes in 3–5 business days, and most targeted optimizations push mobile and desktop scores past 95 within 1–3 weeks.'
 			},
 			{
-				q: 'Can I keep all my third-party scripts and still pass?',
-				a: 'Often yes, if they are loaded async or deferred off the critical path. The audit tells you exactly which scripts are costing you seconds — you don\u2019t have to guess.'
+				q: 'Can we keep analytics and marketing pixels while passing Core Web Vitals?',
+				a: 'Often yes, by loading non-critical scripts asynchronously and deferring heavy tags off the initial render path.'
 			}
 		]
 	},
 	{
-		slug: 'hidden-cost-of-technical-debt',
+		slug: 'single-runtime-architecture-bun-sveltekit',
 		category: 'architecture',
-		date: 'Feb 2026',
-		title: 'The Hidden Cost of Technical Debt in Growing Startups',
+		date: '2026-09-10',
+		title: 'Single-Runtime Fullstack Architecture with Bun & SvelteKit 2',
 		excerpt:
-			'Speed wins in year one, but shortcuts compound. How to refactor without ever stopping the product.',
+			'How unifying SSR frontend, type-safe APIs, and PostgreSQL into one Bun + SvelteKit runtime cut latency under 50ms and simplified VPS operations.',
 		body: [
-			"Every startup takes shortcuts to ship — that's rational. The trap is treating them as permanent. Debt compounds with interest: every feature built on a fragile foundation takes longer, ships more bugs, and demoralizes the team that maintains it.",
-			'## Why shortcuts compound',
-			"Technical debt is not a code problem — it's a cash-flow problem. A shortcut saves you a day today and costs you a day, then two days, then a week, every time the code it touched gets extended. The interest is paid in velocity, and the bill always arrives: usually right before a launch, when the team can least afford it.",
-			"The compounding is invisible in the moment. No single feature feels slower. But measure the trend — cycle time per feature, bug rate per release, onboarding time for new engineers — and the curve is unmistakable. Teams don't suddenly get worse; they get slower because the foundation they stand on gets more fragile.",
-			"There's also a human cost. Engineers who spend their days fighting a brittle codebase burn out, and the people who understand the fragile parts become un-replaceable. That knowledge concentration is itself a risk: one departure can halt an entire roadmap.",
-			'## The right time to refactor',
-			"The counter-intuitive truth is that the best time to refactor is when things are working, not when they're on fire. Refactoring under deadline pressure produces second-generation debt — you rewrite in a hurry, cut corners you promised yourself you wouldn't, and end up with a new fragile system that looks shinier and costs the same.",
-			"When the product is stable, revenue is predictable and the team has slack, that's the window. The goal is not a perfect codebase — that doesn't exist. The goal is to remove the specific fragilities that are charging you the highest interest rate.",
-			'## Measure debt like any other metric',
-			'A practical approach: allocate a fixed percentage of every cycle to paying down debt, measure it like any other metric, and refactor in vertical slices so the product keeps shipping. Progress, not perfection.',
-			'The metrics that matter are simple:',
-			'1. **Cycle time** — how long from idea to production. Rising cycle time is the earliest sign of accumulating debt.',
-			'2. **Bug rate per release** — defects per deploy. Spikes here mean the foundation is cracking.',
-			'3. **Time to first commit for a new engineer** — if onboarding slows down, complexity is winning.',
-			'4. **Deploy confidence** — how nervous the team is before shipping. Nervousness is a measurable cost.',
-			'None of these require a fancy platform. A spreadsheet works. The point is to make debt visible and to make paying it down a standing item in the roadmap instead of an emergency.',
-			'## Refactor in vertical slices',
-			'The biggest mistake in refactoring is doing it horizontally: rewrite the database layer, then the API, then the UI — and ship nothing for three months while the team is terrified. Vertical slices flip that. Take one feature — one real user flow — and move it end-to-end onto the new foundation. Ship it. Measure it. Then move the next.',
-			'Vertical slices keep the product shipping, keep every change testable, and give the team early proof that the new foundation is better. Momentum beats perfection, and the product never stops.',
-			'## FAQ',
-			'**How much time should we spend on technical debt?**',
-			'A fixed 10–20% of every cycle is a sensible starting point. The number matters less than the consistency — debt paid down regularly never becomes an emergency.',
-			'**Should we rewrite the whole system from scratch?**',
-			'Almost never. Rewrites discard years of learned behavior and bug fixes. Refactoring in vertical slices delivers the same result with far less risk.',
-			'**How do we know refactoring worked?**',
-			'Measure the four metrics above before and after. If cycle time drops, bug rates fall and deploys feel safe again, the refactor paid for itself.'
+			'Many web projects unnecessarily split a simple product into separate frontend and backend repositories, duplicate validation schemas, and pay extra hosting overhead just to keep containers talking.',
+			'When engineering the platform powering **rizzz.dev**, I unified the entire portfolio, bilingual CMS, media pipeline, and analytics into a single **Bun + SvelteKit 2 + Prisma + PostgreSQL** runtime.',
+			'## Why unifying the runtime pays off',
+			'Consolidating into one cohesive TypeScript boundary removes impedance mismatch between UI and database:',
+			'1. **End-to-end type safety:** Form validation with Zod, Prisma database models, and Svelte 5 runes share exact data contracts with zero manual API drift.',
+			'2. **Sub-50ms server rendering:** SvelteKit compiles lean client bundles while Bun handles SSR, sharp WebP image conversion, and Postgres pooling in one process.',
+			'3. **Zero external auth lock-in:** Custom cookie sessions backed by PostgreSQL keep authentication auditable without recurring SaaS auth bills.',
+			'4. **Lean Docker VPS deployment:** A single hardened Alpine container runs behind Nginx and Cloudflare with predictable resource usage.',
+			'## Deterministic UI reliability',
+			'Beyond runtime speed, every admin and public view enforces deterministic UI states (loading, empty, error, success) alongside automated tests covering markdown parsing, media security, and idempotent database seeding.',
+			'Planning a lean [custom web application](/services/custom-web-applications) or need [cloud & performance hardening](/services/performance-cloud-maintenance)? Book a [discovery call](/#contact) to discuss the architecture that fits your scale.'
 		],
-		related: ['core-web-vitals-conversion-rate', 'accessibility-is-a-growth-strategy'],
+		related: ['core-web-vitals-conversion-rate', 'risiko-vibe-coding-produksi-tanpa-audit'],
 		faq: [
 			{
-				q: 'How much time should we spend on technical debt?',
-				a: 'A fixed 10\u201320% of every cycle is a sensible starting point. The number matters less than the consistency \u2014 debt paid down regularly never becomes an emergency.'
+				q: 'When should a business choose a single-runtime SvelteKit + Bun architecture over microservices?',
+				a: 'For almost all company sites, SaaS MVPs, and internal business dashboards—a unified runtime ships faster, avoids network hop latency, and costs far less to host.'
 			},
 			{
-				q: 'Should we rewrite the whole system from scratch?',
-				a: 'Almost never. Rewrites discard years of learned behavior and bug fixes. Refactoring in vertical slices delivers the same result with far less risk.'
+				q: 'How does this architecture keep VPS hosting costs low?',
+				a: 'Because SSR rendering, API routes, and background media processing run efficiently inside one lightweight container without orchestrating multiple services.'
 			},
 			{
-				q: 'How do we know refactoring worked?',
-				a: 'Measure cycle time, bug rate, onboarding time and deploy confidence before and after. If cycle time drops and deploys feel safe again, the refactor paid for itself.'
-			}
-		]
-	},
-	{
-		slug: 'accessibility-is-a-growth-strategy',
-		category: 'frontend',
-		date: 'Jan 2026',
-		title: "Accessibility Isn't a Checklist — It's a Growth Strategy",
-		excerpt:
-			'An accessible interface is a better interface for everyone: WCAG AAA, bigger markets and higher conversion.',
-		body: [
-			'Accessibility is usually framed as compliance — a list of checkboxes to satisfy before launch. That framing misses the point: the techniques that make a site accessible — clear hierarchy, generous targets, high contrast, keyboard support — are the same techniques that make a site feel premium to everyone.',
-			'## Accessibility is a business decision',
-			'The business case is straightforward. Billions of people have a disability or use assistive technology; accessible sites capture markets competitors ignore. And every accessibility improvement tends to lift SEO and conversion for all users.',
-			'Consider the overlap: the semantic HTML that screen readers rely on is the same markup search engines parse. The clear heading structure that helps a keyboard user navigate is the same hierarchy that helps Google understand your page. The descriptive link text that helps a screen reader user decide is the same anchor text that improves internal linking. Accessibility and SEO are not separate work streams — they are the same work, measured differently.',
-			'## The same techniques that make a site premium',
-			"This is the reframe that changes how teams work. High contrast is not a concession — it's what makes a design feel sharp and confident. Generous tap targets are not a compromise — they're what make an interface feel effortless. Focus states are not an afterthought — they're what makes a product feel engineered, not thrown together.",
-			'The most expensive-looking sites are usually the most accessible ones, because accessibility forces discipline: real hierarchy, restrained color, consistent spacing, predictable behavior. That discipline is exactly what separates a designed product from a decorated page.',
-			'## Where to start',
-			"Start small: semantic HTML, real labels, visible focus, contrast that passes AAA. It's cheaper than you think, and it compounds. A practical first pass takes a few days and removes the most common barriers:",
-			'1. **Semantic HTML.** Use the element that means what it does — button for buttons, nav for navigation, headings in order. Free win, biggest impact.',
-			'2. **Real labels.** Every form field needs a label that screen readers announce. Placeholders are not labels.',
-			'3. **Visible focus.** Never remove the focus outline without replacing it with something clearly visible.',
-			'4. **Contrast that passes AAA.** Text on background should hit the strictest contrast ratio — it makes everything sharper.',
-			'5. **Keyboard coverage.** Every feature must be reachable and operable without a mouse. If it works with a keyboard, it works with a screen reader, a switch device and a TV remote.',
-			'## Accessibility and SEO',
-			'The lift is measurable: accessible sites tend to rank better, convert better and serve a larger audience with the same traffic spend. And the risk of ignoring it is growing — accessibility lawsuits are rising, and the penalties are real.',
-			"Start with the five points above and measure: time on page, conversion, and the share of visitors using assistive technology. What you'll find is that the same changes that help the 15% of users with a disability also lift the experience for everyone else. That's not compliance. That's a growth strategy.",
-			'## FAQ',
-			'**Is WCAG AAA realistic for a normal website?**',
-			'Yes for most content sites. AAA demands strict contrast and clear structure — both achievable with a deliberate design system. The discipline pays for itself in polish.',
-			'**Does accessibility really affect SEO rankings?**',
-			'Semantic HTML, heading structure and descriptive links are shared by both disciplines. Accessible pages tend to be better structured pages, and Google rewards structure.',
-			'**How long does an accessibility pass take?**',
-			'A first pass on a typical site takes a few days and removes the most common barriers. Ongoing enforcement in code review keeps it from regressing.'
-		],
-		related: ['core-web-vitals-conversion-rate', 'hidden-cost-of-technical-debt'],
-		faq: [
-			{
-				q: 'Is WCAG AAA realistic for a normal website?',
-				a: 'Yes for most content sites. AAA demands strict contrast and clear structure \u2014 both achievable with a deliberate design system. The discipline pays for itself in polish.'
-			},
-			{
-				q: 'Does accessibility really affect SEO rankings?',
-				a: 'Semantic HTML, heading structure and descriptive links are shared by both disciplines. Accessible pages tend to be better structured pages, and Google rewards structure.'
-			},
-			{
-				q: 'How long does an accessibility pass take?',
-				a: 'A first pass on a typical site takes a few days and removes the most common barriers. Ongoing enforcement in code review keeps it from regressing.'
+				q: 'Is a single-runtime codebase easy for future developers to maintain?',
+				a: 'Yes. Standard TypeScript, modular adapters, and clean Prisma schemas mean any modern fullstack engineer can onboard in days.'
 			}
 		]
 	}

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { SectionHeader, CopyText, TechCard, Stat } from '$lib/components';
 	import { content, master } from '$lib/features/cms';
+	import { resolveAboutStats } from '$lib/features/portfolio';
+
+	const visibleStats = $derived(resolveAboutStats(content.site.stats, content.projects.length));
 </script>
 
 <section id="about" class="section">
@@ -26,7 +29,7 @@
 				</p>
 
 				<div class="mt-8 flex flex-wrap gap-4" data-reveal data-reveal-delay={360}>
-					{#each content.site.stats as stat (stat.label)}
+					{#each visibleStats as stat (stat.label)}
 						<Stat value={stat.value} label={stat.label} />
 					{/each}
 				</div>

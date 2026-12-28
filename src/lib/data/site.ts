@@ -1,5 +1,4 @@
 import { siteShared, yearsSinceStart } from './site-shared';
-import { projects } from './projects';
 import type { SiteConfig } from './types';
 
 /** Konfigurasi situs EN — identitas & socials dari siteShared (satu sumber). */
@@ -9,7 +8,7 @@ export const site: SiteConfig = {
 	description:
 		'Problem-solving web development, remote-first and worldwide. Custom web applications built around your business problem, ending with measurable results.',
 	keywords:
-		'problem-solving web developer, remote web developer, hire fullstack developer, custom web application development, web developer portfolio, next.js developer for hire, react developer for hire, web performance optimization, core web vitals, frontend engineer, e-commerce web development, web solutions',
+		'problem-solving web developer, remote web developer, hire fullstack developer, custom web application development, web developer portfolio, next.js developer for hire, sveltekit developer, web performance optimization, core web vitals, frontend engineer, coding tutor for students',
 	formspreeId: '', // isi dengan ID Formspree (contoh "xyzabcde") untuk integrasi nyata; kosong = fallback mailto
 	nav: [
 		{ id: 'about', label: 'About' },
@@ -20,7 +19,7 @@ export const site: SiteConfig = {
 	],
 	stats: [
 		{ value: yearsSinceStart(), label: 'Years shipping' },
-		{ value: String(projects.length), label: 'Projects delivered' },
+		{ value: '0', label: 'Projects delivered' },
 		{ value: '98', label: 'Lighthouse score' }
 	]
 };

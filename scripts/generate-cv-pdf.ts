@@ -30,6 +30,7 @@ const ROLE_GROUP: Record<string, string> = {
 	Animation: 'frontend',
 	'UI Development': 'frontend',
 	'Data Visualization': 'frontend',
+	Testing: 'frontend',
 	Realtime: 'backend',
 	Database: 'backend',
 	ORM: 'backend',
@@ -42,6 +43,7 @@ const ROLE_GROUP: Record<string, string> = {
 	Infrastructure: 'cloud',
 	Monitoring: 'cloud',
 	Containers: 'cloud',
+	'Version Control': 'cloud',
 	Payments: 'integrations',
 	CMS: 'integrations'
 };

@@ -10,8 +10,6 @@ export { projects } from './projects';
 export { projects as projectsId } from './projects-id';
 export { posts } from './posts';
 export { posts as postsId } from './posts-id';
-export { landing } from './landing';
-export { idLanding } from './id-landing';
 export { techStacks, postCategories, projectCategories } from './master';
 export type { MasterItem } from './master';
 export * from './types';

@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { error } from '@sveltejs/kit';
 	import { DetailPage, JsonLd } from '$lib/components';
 	import { content, langHref } from '$lib/features/cms';
 	import { resolveDetailOgImage } from '$lib/features/portfolio';
 	import { jsonLdString } from '$lib/data';
 
-	let { params } = $props();
+	let { data } = $props();
 
-	const project = content.projects.find((projectItem) => projectItem.slug === params.slug);
-	if (!project) error(404, 'Case study not found');
+	const project = $derived(
+		content.projects.find((projectItem) => projectItem.slug === data.project.slug) ?? data.project
+	);
 
 	const projectImage = $derived(
 		resolveDetailOgImage(content.site.domain, project.thumbnail, project.gallery)

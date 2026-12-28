@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { error } from '@sveltejs/kit';
 	import { DetailPage, JsonLd } from '$lib/components';
 	import { content, langHref } from '$lib/features/cms';
 	import { thumbnailSrc } from '$lib/features/api';
 	import { jsonLdString, resolvePrimaryThumbnail, toIsoDate } from '$lib/data';
 
-	let { params } = $props();
+	let { data } = $props();
 
-	const post = content.posts.find((postItem) => postItem.slug === params.slug);
-	if (!post) error(404, 'Article not found');
+	const post = $derived(
+		content.posts.find((postItem) => postItem.slug === data.post.slug) ?? data.post
+	);
 
 	const published = $derived(toIsoDate(post.date));
 	const primaryThumbnail = $derived(resolvePrimaryThumbnail(post));

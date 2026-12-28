@@ -27,7 +27,7 @@ type SitemapCollections = {
 	posts: SitemapItem[];
 };
 
-const STATIC_PATHS = ['', '/services', '/work', '/blog', '/jasa-pembuatan-website-jakarta'];
+const STATIC_PATHS = ['', '/services', '/work', '/blog'];
 
 function lastmodFor(path: string, collections: SitemapCollections): string {
 	const base = path.replace(/^\/id/, '');

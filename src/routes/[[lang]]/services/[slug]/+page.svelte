@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { error } from '@sveltejs/kit';
 	import { DetailPage, JsonLd } from '$lib/components';
 	import { content, langHref } from '$lib/features/cms';
 	import { resolveDetailOgImage } from '$lib/features/portfolio';
 	import { jsonLdString } from '$lib/data';
 
-	let { params } = $props();
+	let { data } = $props();
 
-	const service = content.services.find((serviceItem) => serviceItem.slug === params.slug);
-	if (!service) error(404, 'Service not found');
+	const service = $derived(
+		content.services.find((serviceItem) => serviceItem.slug === data.service.slug) ?? data.service
+	);
 
 	const serviceImage = $derived(
 		resolveDetailOgImage(content.site.domain, service.thumbnail, service.gallery)

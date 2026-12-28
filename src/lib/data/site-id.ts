@@ -1,5 +1,4 @@
 import { siteShared, yearsSinceStart } from './site-shared';
-import { projects as projectsId } from './projects-id';
 import type { SiteConfig } from './types';
 
 /** Konfigurasi situs ID — identitas & socials dari siteShared (satu sumber). */
@@ -9,7 +8,7 @@ export const site: SiteConfig = {
 	description:
 		'Pengembangan web yang fokus memecahkan masalah bisnis. Aplikasi web custom yang dimulai dari masalah Anda dan berakhir pada solusi terukur.',
 	keywords:
-		'jasa pembuatan website jakarta, web developer jakarta, jasa pembuatan aplikasi web, custom web application, fullstack developer indonesia, frontend engineer, optimasi performa website, web developer indonesia',
+		'jasa pembuatan aplikasi web custom, web developer indonesia, fullstack developer semarang, tutor coding web mahasiswa, optimasi performa website, code rescue, frontend engineer, web developer remote',
 	formspreeId: '', // isi dengan ID Formspree (contoh "xyzabcde") untuk integrasi nyata; kosong = fallback mailto
 	nav: [
 		{ id: 'about', label: 'Tentang' },
@@ -20,7 +19,7 @@ export const site: SiteConfig = {
 	],
 	stats: [
 		{ value: yearsSinceStart(), label: 'Tahun berpengalaman' },
-		{ value: String(projectsId.length), label: 'Proyek selesai' },
+		{ value: '0', label: 'Proyek selesai' },
 		{ value: '98', label: 'Skor Lighthouse' }
 	]
 };
