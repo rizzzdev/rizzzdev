@@ -5,7 +5,8 @@
 
 services:
   app:
-    image: rizzzdev/portfolio:1.0.0
+    image: ${DOCKERHUB_USERNAME:-rizzzdev}/portfolio:latest
+    build: .
     container_name: rizzzdev_app
     restart: unless-stopped
     environment:

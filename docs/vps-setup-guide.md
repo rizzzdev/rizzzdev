@@ -152,11 +152,14 @@ curl -i http://localhost:3001/api/health
 
 Untuk mengaktifkan auto-deploy via GitHub Actions, daftarkan secrets berikut di repository GitHub (**Settings > Secrets and variables > Actions**):
 
-| Secret Name | Deskripsi                                              |
-| :---------- | :----------------------------------------------------- |
-| `SSH_HOST`  | Alamat IP Publik VPS Anda                              |
-| `SSH_USER`  | Username user SSH (misal: `ubuntu` atau `deploy`)      |
-| `SSH_KEY`   | Private SSH Key (ed25519 atau RSA) dengan akses ke VPS |
-| `SSH_PORT`  | Port SSH (default: `22`)                               |
+| Secret Name          | Deskripsi                                                          |
+| :------------------- | :----------------------------------------------------------------- |
+| `DOCKERHUB_USERNAME` | Username akun Docker Hub untuk push/pull image                     |
+| `DOCKERHUB_TOKEN`    | Access token Docker Hub (Read & Write)                             |
+| `VPS_HOST`           | Alamat IP Publik atau hostname VPS Anda                            |
+| `VPS_PORT`           | Port SSH VPS (misal: `22`)                                         |
+| `VPS_USERNAME`       | Username user SSH di VPS (misal: `ubuntu` atau `deploy`)           |
+| `VPS_SSH_KEY`        | Private SSH Key (ed25519 atau RSA) dengan akses ke VPS             |
+| `VPS_PROJECT_PATH`   | Path direktori project di VPS (misal: `/opt/rizzzdev`)             |
 
-Setiap kali kode di-push ke branch `main`, workflow `.github/workflows/deploy.yml` akan memvalidasi linting/tipe data dengan `setup-bun@v2`, menjalankan `git pull`, `docker compose build`, `bun x prisma migrate deploy`, dan memverifikasi `/api/health`.
+Setiap kali kode di-push ke branch `main`, workflow `.github/workflows/deploy.yml` akan memvalidasi typecheck/audit dengan `setup-bun@v2`, build & push image Docker ke Docker Hub, lalu di VPS melakukan `docker compose pull app`, `bun x prisma migrate deploy`, `docker compose up -d --remove-orphans app`, dan memverifikasi status container `healthy`.

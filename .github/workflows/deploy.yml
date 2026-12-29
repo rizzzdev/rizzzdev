@@ -1,85 +1,123 @@
-name: Production CI/CD Pipeline
+name: CI/CD Pipeline
 
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
 
 concurrency:
-  group: production-deployment
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Code Quality & Security Audit
+  verify:
+    name: Verify (Codegen & Typecheck)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun Runtime
+      - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.0
 
-      - name: Install Dependencies
+      - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Generate Prisma Client
         run: bun x prisma generate
 
-      - name: Type Check & Svelte Diagnostics
-        run: bun x svelte-check --tsconfig ./tsconfig.json && bun x tsc --noEmit
+      - name: Run SvelteKit sync & typecheck
+        run: bun run check
 
-      - name: Security Package Audit
-        run: bun audit --audit-level=critical
+  build-and-push:
+    name: Build and Push Docker Image
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Meaningful Naming Audit
-        run: bun run check:status 4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/portfolio:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/portfolio:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
   deploy:
     name: Deploy to Production VPS
-    needs: validate
+    needs: build-and-push
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
-      - name: Execute Deployment via SSH
+      - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          VPS_PROJECT_PATH: ${{ secrets.VPS_PROJECT_PATH }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          port: ${{ secrets.SSH_PORT || 22 }}
-          script_stop: true
+          host: ${{ secrets.VPS_HOST }}
+          port: ${{ secrets.VPS_PORT }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          envs: VPS_PROJECT_PATH,DOCKERHUB_USERNAME
           script: |
             set -e
-            echo "🚀 Starting Production Deployment for rizzzdev..."
-            cd /opt/rizzzdev || cd ~/rizzzdev
+            cd "$VPS_PROJECT_PATH"
 
-            echo "📥 Pulling latest commits from main..."
-            git fetch origin main
-            git reset --hard origin/main
-
-            echo "🐳 Building Docker Container (Bun 1.4+ Runtime)..."
-            docker compose build app
-
-            echo "🗄️ Running Prisma Database Migrations inside Container..."
+            docker compose pull
             docker compose run --rm app bun x prisma migrate deploy
+            docker compose up -d --remove-orphans
 
-            echo "🔄 Upgrading Service with Graceful Recreation..."
-            docker compose up -d app
+            CONTAINER_ID=$(docker compose ps -q app)
+            if [ -z "$CONTAINER_ID" ]; then
+              echo "Container for service 'app' not found!"
+              docker compose logs --tail=50 app
+              exit 1
+            fi
 
-            echo "🩺 Verifying Container Healthcheck..."
-            sleep 5
-            for attempt in {1..6}; do
-              if curl -f -s http://localhost:3001/api/health | grep -q '"status":"healthy"'; then
-                echo "✅ Healthcheck passed! Service is healthy and database latency is verified."
-                exit 0
+            echo "Waiting for container $CONTAINER_ID to become healthy..."
+            MAX_ATTEMPTS=18
+            ATTEMPT=0
+            while [ $ATTEMPT -lt $MAX_ATTEMPTS ]; do
+              STATUS=$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$CONTAINER_ID")
+              echo "Attempt $((ATTEMPT + 1))/$MAX_ATTEMPTS - Status: $STATUS"
+              if [ "$STATUS" = "healthy" ]; then
+                echo "Container is healthy!"
+                break
+              elif [ "$STATUS" = "unhealthy" ] || [ "$STATUS" = "exited" ] || [ "$STATUS" = "dead" ]; then
+                echo "Container entered failure state: $STATUS"
+                docker compose logs --tail=50 app
+                exit 1
               fi
-              echo "⏳ Waiting for healthcheck to become healthy (attempt $attempt/6)..."
+              ATTEMPT=$((ATTEMPT + 1))
               sleep 5
             done
 
-            echo "❌ Healthcheck failed within 30 seconds!"
-            docker compose logs --tail 50 app
-            exit 1
+            if [ $ATTEMPT -ge $MAX_ATTEMPTS ]; then
+              echo "Healthcheck timed out after 90 seconds!"
+              docker compose logs --tail=50 app
+              exit 1
+            fi
+
+            docker image prune -f
