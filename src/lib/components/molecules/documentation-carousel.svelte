@@ -108,7 +108,7 @@
 		bind:this={carouselSectionElement}
 		aria-roledescription="carousel"
 		aria-label={heading}
-		class="mt-14 {className}"
+		class="mt-16 {className}"
 	>
 		<!-- Section Header + View Mode Toggle -->
 		<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

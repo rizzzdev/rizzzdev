@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { ui as uiEn, uiId } from '$lib/data';
 import {
@@ -47,5 +49,22 @@ describe('Phase 4 — Documentation Carousel Helpers, Bilingual UI & SEO OG Imag
 		expect(uiId.detailViewGrid).toBeTruthy();
 		expect(uiEn.detailExpandImage).toBeTruthy();
 		expect(uiId.detailCloseLightbox).toBeTruthy();
+	});
+
+	it('places DocumentationCarousel after main content blocks and before DetailCta in DetailPage', () => {
+		const detailPageSource = readFileSync(
+			resolve('src/lib/components/organisms/detail-page.svelte'),
+			'utf-8'
+		);
+
+		const problemIndex = detailPageSource.indexOf('content.ui.detailProblem');
+		const kpisIndex = detailPageSource.indexOf('content.ui.detailKpis');
+		const carouselIndex = detailPageSource.indexOf('<DocumentationCarousel');
+		const ctaIndex = detailPageSource.indexOf('<DetailCta />');
+
+		expect(problemIndex).toBeGreaterThan(-1);
+		expect(kpisIndex).toBeGreaterThan(problemIndex);
+		expect(carouselIndex).toBeGreaterThan(kpisIndex);
+		expect(ctaIndex).toBeGreaterThan(carouselIndex);
 	});
 });

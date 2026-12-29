@@ -202,15 +202,6 @@
 			</div>
 		</header>
 
-		{#if (project || service) && galleryItems.length > 0}
-			<DocumentationCarousel
-				items={galleryItems}
-				title={item.title}
-				heading={project ? content.ui.detailDocumentation : content.ui.detailServiceDocumentation}
-				subtitle={content.ui.detailDocumentationHint}
-			/>
-		{/if}
-
 		{#if post}
 			<div class="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
 				<article class="max-w-3xl lg:col-span-8">
@@ -419,6 +410,15 @@
 					</div>
 				</aside>
 			</div>
+		{/if}
+
+		{#if (project || service) && galleryItems.length > 0}
+			<DocumentationCarousel
+				items={galleryItems}
+				title={item.title}
+				heading={project ? content.ui.detailDocumentation : content.ui.detailServiceDocumentation}
+				subtitle={content.ui.detailDocumentationHint}
+			/>
 		{/if}
 
 		<DetailCta />
