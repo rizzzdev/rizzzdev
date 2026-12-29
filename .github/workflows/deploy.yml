@@ -86,8 +86,8 @@ jobs:
             cd "$VPS_PROJECT_PATH"
 
             docker compose pull
-            docker compose run --rm app bun x prisma migrate deploy
-            docker compose up -d --remove-orphans
+            docker compose run --rm db-init sh -c "bun x prisma migrate deploy && bun prisma/seed.ts"
+            docker compose up -d --no-deps --remove-orphans app
 
             CONTAINER_ID=$(docker compose ps -q app)
             if [ -z "$CONTAINER_ID" ]; then

@@ -191,24 +191,8 @@ async function executeDatabaseSeed(): Promise<void> {
 
 		await prisma.service.upsert({
 			where: { id: serviceRecordId },
-			update: {
-				lang: 'EN',
-				slug: serviceItem.slug,
-				sortOrder: index + 1,
-				num: serviceItem.num,
-				title: serviceItem.title,
-				tagline: serviceItem.tagline,
-				blurb: serviceItem.blurb,
-				tags: serviceItem.tags,
-				intro: serviceItem.intro,
-				features: serviceItem.features,
-				deliverables: serviceItem.deliverables,
-				stack: serviceItem.stack,
-				outcomes: serviceItem.outcomes,
-				related: serviceItem.related,
-				thumbnailUrl: serviceItem.thumbnail ?? '',
-				deletedAt: null
-			},
+			// Opsi B: jangan timpa editan CMS yang sudah ada saat seeder dijalankan ulang
+			update: {},
 			create: {
 				id: serviceRecordId,
 				lang: 'EN',
@@ -250,24 +234,8 @@ async function executeDatabaseSeed(): Promise<void> {
 
 		await prisma.service.upsert({
 			where: { id: serviceRecordId },
-			update: {
-				lang: 'ID',
-				slug: serviceItem.slug,
-				sortOrder: index + 1,
-				num: serviceItem.num,
-				title: serviceItem.title,
-				tagline: serviceItem.tagline,
-				blurb: serviceItem.blurb,
-				tags: serviceItem.tags,
-				intro: serviceItem.intro,
-				features: serviceItem.features,
-				deliverables: serviceItem.deliverables,
-				stack: serviceItem.stack,
-				outcomes: serviceItem.outcomes,
-				related: serviceItem.related,
-				thumbnailUrl: serviceItem.thumbnail ?? '',
-				deletedAt: null
-			},
+			// Opsi B: jangan timpa editan CMS yang sudah ada saat seeder dijalankan ulang
+			update: {},
 			create: {
 				id: serviceRecordId,
 				lang: 'ID',
@@ -423,21 +391,8 @@ async function executeDatabaseSeed(): Promise<void> {
 
 		await prisma.post.upsert({
 			where: { id: postRecordId },
-			update: {
-				lang: 'EN',
-				slug: postItem.slug,
-				sortOrder: index + 1,
-				status: 'PUBLISHED',
-				category: postItem.category,
-				date: postItem.date,
-				title: postItem.title,
-				excerpt: postItem.excerpt,
-				body: postItem.body,
-				faq: postItem.faq ?? [],
-				related: postItem.related,
-				thumbnailUrl: postItem.thumbnail ?? '',
-				deletedAt: null
-			},
+			// Opsi B: jangan timpa editan CMS yang sudah ada saat seeder dijalankan ulang
+			update: {},
 			create: {
 				id: postRecordId,
 				lang: 'EN',
@@ -476,21 +431,8 @@ async function executeDatabaseSeed(): Promise<void> {
 
 		await prisma.post.upsert({
 			where: { id: postRecordId },
-			update: {
-				lang: 'ID',
-				slug: postItem.slug,
-				sortOrder: index + 1,
-				status: 'PUBLISHED',
-				category: postItem.category,
-				date: postItem.date,
-				title: postItem.title,
-				excerpt: postItem.excerpt,
-				body: postItem.body,
-				faq: postItem.faq ?? [],
-				related: postItem.related,
-				thumbnailUrl: postItem.thumbnail ?? '',
-				deletedAt: null
-			},
+			// Opsi B: jangan timpa editan CMS yang sudah ada saat seeder dijalankan ulang
+			update: {},
 			create: {
 				id: postRecordId,
 				lang: 'ID',

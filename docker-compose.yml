@@ -1,14 +1,40 @@
 # ============================================================================
-# rizzzdev — Docker Compose (Single App, Bun 1.4+ Runtime)
+# rizzzdev — Docker Compose (Single App + Idempotent Init, Bun 1.4+ Runtime)
 # Hardened non-root, Traefik routing, external DB & Redis connections
 # ============================================================================
 
 services:
+  db-init:
+    image: ${DOCKERHUB_USERNAME:-rizzzdev}/portfolio:latest
+    build: .
+    container_name: rizzzdev_db_init
+    restart: 'no'
+    command: ['sh', '-c', 'bun x prisma migrate deploy && bun prisma/seed.ts']
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Jakarta
+      - DATABASE_URL=${DOCKER_DATABASE_URL:-${DATABASE_URL}}
+      - SEED_ADMIN_PASSWORD
+      - SEED_RIZZ_PASSWORD
+      - SEED_SAMPLE_PROJECTS
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '10m'
+        max-file: '3'
+    networks:
+      - backend
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+
   app:
     image: ${DOCKERHUB_USERNAME:-rizzzdev}/portfolio:latest
     build: .
     container_name: rizzzdev_app
     restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
     environment:
       - NODE_ENV=production
       - HOST=0.0.0.0

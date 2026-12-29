@@ -129,19 +129,13 @@ nano .env
 ### Eksekusi Kontainer
 
 ```bash
-# 1. Build image Docker hardened Bun 1.4+
+# 1. Build atau pull image Docker hardened Bun 1.4+
 docker compose build
 
-# 2. Jalankan migrasi database di dalam kontainer
-docker compose run --rm app bun x prisma migrate deploy
-
-# 3. Jalankan seeding idempotent jika diperlukan
-docker compose run --rm app bun prisma/seed.ts
-
-# 4. Jalankan aplikasi di background
+# 2. Jalankan kontainer (db-init otomatis menjalankan prisma migrate deploy + idempotent seed sebelum app start)
 docker compose up -d
 
-# 5. Verifikasi status dan healthcheck
+# 3. Verifikasi status dan healthcheck
 docker compose ps
 curl -i http://localhost:3001/api/health
 ```
@@ -162,4 +156,4 @@ Untuk mengaktifkan auto-deploy via GitHub Actions, daftarkan secrets berikut di 
 | `VPS_SSH_KEY`        | Private SSH Key (ed25519 atau RSA) dengan akses ke VPS             |
 | `VPS_PROJECT_PATH`   | Path direktori project di VPS (misal: `/opt/rizzzdev`)             |
 
-Setiap kali kode di-push ke branch `main`, workflow `.github/workflows/deploy.yml` akan memvalidasi typecheck/audit dengan `setup-bun@v2`, build & push image Docker ke Docker Hub, lalu di VPS melakukan `docker compose pull app`, `bun x prisma migrate deploy`, `docker compose up -d --remove-orphans app`, dan memverifikasi status container `healthy`.
+Setiap kali kode di-push ke branch `main`, workflow `.github/workflows/deploy.yml` akan memvalidasi typecheck dengan `setup-bun@v2`, build & push image Docker ke Docker Hub, lalu di VPS melakukan `docker compose pull`, menjalankan `db-init` (`bun x prisma migrate deploy && bun prisma/seed.ts`), menjalankan `docker compose up -d --no-deps --remove-orphans app`, dan memverifikasi status container `healthy`.

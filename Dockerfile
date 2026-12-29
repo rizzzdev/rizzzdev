@@ -47,6 +47,7 @@ COPY --chown=bun:bun --from=builder /app/build ./build
 COPY --chown=bun:bun --from=builder /app/prisma ./prisma
 COPY --chown=bun:bun --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --chown=bun:bun --from=builder /app/src/lib/db ./src/lib/db
+COPY --chown=bun:bun --from=builder /app/src/lib/data ./src/lib/data
 COPY --chown=bun:bun --from=builder /app/tsconfig.json ./tsconfig.json
 
 EXPOSE 3001
