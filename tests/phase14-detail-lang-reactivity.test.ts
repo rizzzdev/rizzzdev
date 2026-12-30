@@ -5,10 +5,10 @@ import { otherLanguageHrefFor } from '$lib/features/navigation/navigation';
 
 const rootDir = resolve(import.meta.dir, '..');
 
-describe('Phase 14 — Detail Route Language Switching Reactivity (Services, Work, Blog)', () => {
+describe('Phase 14 — Detail Route Language Switching Reactivity (Services, Projects, Blog)', () => {
 	const detailRoutes = [
 		{ dir: 'src/routes/[[lang]]/services/[slug]', key: 'service', list: 'services' },
-		{ dir: 'src/routes/[[lang]]/work/[slug]', key: 'project', list: 'projects' },
+		{ dir: 'src/routes/[[lang]]/projects/[slug]', key: 'project', list: 'projects' },
 		{ dir: 'src/routes/[[lang]]/blog/[slug]', key: 'post', list: 'posts' }
 	] as const;
 
@@ -46,8 +46,8 @@ describe('Phase 14 — Detail Route Language Switching Reactivity (Services, Wor
 			'/services/custom-web-applications'
 		);
 
-		expect(otherLanguageHrefFor('/work/aurora-pos')).toBe('/id/work/aurora-pos');
-		expect(otherLanguageHrefFor('/id/work/aurora-pos')).toBe('/work/aurora-pos');
+		expect(otherLanguageHrefFor('/projects/aurora-pos')).toBe('/id/projects/aurora-pos');
+		expect(otherLanguageHrefFor('/id/projects/aurora-pos')).toBe('/projects/aurora-pos');
 
 		expect(otherLanguageHrefFor('/blog/core-web-vitals-conversion-rate')).toBe(
 			'/id/blog/core-web-vitals-conversion-rate'

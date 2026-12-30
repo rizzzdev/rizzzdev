@@ -14,7 +14,7 @@ export const copy: PageCopy = {
 	titleStack: 'The stack I ~trust~.',
 	eyebrowServices: '02 — Services',
 	titleServices: 'Web solutions that ~remove friction~.',
-	eyebrowWork: '03 — Selected Work',
+	eyebrowWork: '03 — Selected Projects',
 	titleWork: 'Problems, ~solved~.',
 	eyebrowBlog: '04 — Blog',
 	titleBlog: 'Notes on ~solving problems~.',
@@ -56,12 +56,12 @@ export const copy: PageCopy = {
 	servicesIndexTagline:
 		"Every service starts with your problem — explore what's included, the stack and the outcomes you can expect.",
 	servicesIndexGroupTitle: 'Services',
-	workIndexEyebrow: 'Selected Work',
+	workIndexEyebrow: 'Projects',
 	workIndexHeading: 'Problems,',
 	workIndexEmphasis: 'solved',
 	workIndexTagline:
 		'Every project starts as a business problem and ends as a measurable result — open any card for the full story.',
-	workIndexGroupTitle: 'Selected work',
+	workIndexGroupTitle: 'All projects',
 	blogIndexEyebrow: 'Blog',
 	blogIndexHeading: 'Notes on',
 	blogIndexEmphasis: 'solving problems',

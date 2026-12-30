@@ -13,7 +13,7 @@ export const site: SiteConfig = {
 	nav: [
 		{ id: 'about', label: 'Tentang' },
 		{ id: 'services', label: 'Layanan' },
-		{ id: 'work', label: 'Karya' },
+		{ id: 'projects', label: 'Proyek' },
 		{ id: 'blog', label: 'Blog' },
 		{ id: 'contact', label: 'Kontak' }
 	],

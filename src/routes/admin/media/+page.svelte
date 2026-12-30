@@ -119,7 +119,7 @@
 		for (const usageRef of assetItem.usages) {
 			const label =
 				usageRef.entityType === 'PROJECT'
-					? 'Works'
+					? 'Projects'
 					: usageRef.entityType === 'SERVICE'
 						? 'Services'
 						: 'Blogs';
@@ -157,7 +157,7 @@
 			feedbackMessage = `${successCount} gambar diproses (${deduplicatedCount} memakai aset identik yang sudah ada — bebas duplikat).`;
 		} else {
 			feedbackType = 'success';
-			feedbackMessage = `${successCount} gambar berhasil dikonversi ke WebP dan siap dipakai di Works, Services, maupun Blogs.`;
+			feedbackMessage = `${successCount} gambar berhasil dikonversi ke WebP dan siap dipakai di Projects, Services, maupun Blogs.`;
 		}
 
 		isUploading = false;
@@ -287,7 +287,7 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-ink">Shared Media Library</h1>
 			<p class="mt-1 text-xs text-ink-mute">
-				Upload sekali dan gunakan ulang di Works, Services, maupun Blogs. Otomatis konversi WebP +
+				Upload sekali dan gunakan ulang di Projects, Services, maupun Blogs. Otomatis konversi WebP +
 				anti-duplikat SHA-256. Total:
 				<span class="font-mono text-ink">{formatBytesReadable(data.totalSizeBytes)}</span>
 			</p>
@@ -379,7 +379,7 @@
 					? 'bg-ink font-semibold text-base'
 					: 'text-ink-mute hover:bg-surface-2 hover:text-ink'}"
 			>
-				Dipakai di Works ({data.usageCounts.project})
+				Dipakai di Projects ({data.usageCounts.project})
 			</a>
 			<a
 				href={resolve('/admin/media?usage=SERVICE')}

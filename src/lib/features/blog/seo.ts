@@ -15,7 +15,7 @@ export interface AdjacentPostsResult {
 
 /**
  * Bangun struktur Schema.org BreadcrumbList yang valid:
- * Home -> Index (/blog, /work, /services) -> Detail Halaman.
+ * Home -> Index (/blog, /projects, /services) -> Detail Halaman.
  */
 export function buildBreadcrumbSchema(params: BreadcrumbParams) {
 	return {

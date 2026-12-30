@@ -25,7 +25,7 @@
 			data-reveal
 			data-reveal-delay={360}
 		>
-			<Button href="#work" icon="arrow-down" class="w-full sm:w-auto"
+			<Button href="#projects" icon="arrow-down" class="w-full sm:w-auto"
 				>{content.copy.heroCtaWork}</Button
 			>
 			<Button href="#contact" variant="outline" class="w-full sm:w-auto">

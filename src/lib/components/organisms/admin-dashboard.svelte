@@ -61,7 +61,7 @@
 	<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
 		<StatCard label="Services" value={String(content.services.length)} meta="active services" />
 		<StatCard
-			label="Work"
+			label="Projects"
 			value={String(content.projects.length)}
 			meta={`${selectedCount} selected · ${projectBreakdownText}`}
 		/>
@@ -80,7 +80,7 @@
 		<StatCard
 			label="Project Categories"
 			value={String(projectCategoriesCount)}
-			meta="work taxonomy"
+			meta="project taxonomy"
 		/>
 		<StatCard label="Languages" value="2" meta="EN · ID" />
 	</div>

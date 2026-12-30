@@ -103,8 +103,7 @@
 		} catch (errorInstance: unknown) {
 			bulkFeedback = {
 				type: 'error',
-				message:
-					errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus proyek.'
+				message: errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus proyek.'
 			};
 		} finally {
 			isBulkDeleting = false;
@@ -182,6 +181,11 @@
 	function closeEditModal(): void {
 		selectedEditProject = null;
 	}
+
+	function isLastSelectedInLang(project: ProjectRecord): boolean {
+		if (!project.selected) return false;
+		return project.lang === 'EN' ? data.selectedCounts.en <= 1 : data.selectedCounts.id <= 1;
+	}
 </script>
 
 <svelte:head>
@@ -192,11 +196,28 @@
 	<!-- Page Header in Content Container -->
 	<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 		<div>
-			<h1 class="text-2xl font-bold tracking-tight text-ink">Proyek (Work Portfolio)</h1>
+			<h1 class="text-2xl font-bold tracking-tight text-ink">Proyek (Projects)</h1>
 			<p class="mt-1 text-xs text-ink-mute">
-				Kelola daftar portofolio karya nyata dan status Selected Work (beranda/CV). Otomatis dibuat
-				dalam 2 bahasa.
+				Kelola daftar portofolio proyek nyata dan status Selected Project (beranda/CV). Otomatis
+				dibuat dalam 2 bahasa.
 			</p>
+			<div class="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+				<span
+					class="border px-2 py-0.5 {data.selectedCounts.en > 0
+						? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+						: 'border-amber-500/30 bg-amber-500/10 text-amber-300'}"
+				>
+					Selected EN: {data.selectedCounts.en}
+				</span>
+				<span
+					class="border px-2 py-0.5 {data.selectedCounts.id > 0
+						? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+						: 'border-amber-500/30 bg-amber-500/10 text-amber-300'}"
+				>
+					Selected ID: {data.selectedCounts.id}
+				</span>
+				<span class="text-ink-faint">(Minimal 1 per bahasa)</span>
+			</div>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
 			<Button
@@ -276,7 +297,8 @@
 				? 'border-red-500/30 bg-red-500/10 text-red-400'
 				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
 		>
-			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+			{bulkFeedback.type === 'error' ? '✕' : '✓'}
+			{bulkFeedback.message}
 		</div>
 	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
@@ -300,7 +322,7 @@
 	<DataTable
 		items={paginatedProjects}
 		emptyTitle="Belum Ada Proyek"
-		emptyDescription="Belum ada karya proyek portofolio yang tersimpan."
+		emptyDescription="Belum ada proyek portofolio yang tersimpan."
 		emptyIcon="work"
 	>
 		{#snippet header()}
@@ -327,7 +349,11 @@
 
 		{#snippet row(projectRecord)}
 			{@const previewThumb = projectRecord.thumbnailUrl || projectRecord.gallery[0]?.url || ''}
-			<tr class="transition-colors hover:bg-surface-2/50 {selection.has(projectRecord.id) ? 'bg-surface-2/70' : ''}">
+			<tr
+				class="transition-colors hover:bg-surface-2/50 {selection.has(projectRecord.id)
+					? 'bg-surface-2/70'
+					: ''}"
+			>
 				<td class="w-10 px-4 py-3">
 					<TriStateCheckbox
 						checked={selection.has(projectRecord.id)}
@@ -397,9 +423,13 @@
 						<input type="hidden" name="projectId" value={projectRecord.id} />
 						<button
 							type="submit"
-							disabled={isSubmitting}
-							class="cursor-pointer transition-transform hover:scale-105"
-							title="Klik untuk mengubah status Selected Work di beranda/CV"
+							disabled={isSubmitting || isLastSelectedInLang(projectRecord)}
+							class="transition-transform {isLastSelectedInLang(projectRecord)
+								? 'cursor-not-allowed opacity-75'
+								: 'cursor-pointer hover:scale-105'}"
+							title={isLastSelectedInLang(projectRecord)
+								? `Minimal 1 Selected Project wajib aktif untuk bahasa ${projectRecord.lang}`
+								: 'Klik untuk mengubah status Selected Project di beranda/CV'}
 						>
 							{#if projectRecord.selected}
 								<Badge
@@ -664,7 +694,7 @@
 						addButtonLabel="Tambah Metrik KPI"
 					/>
 
-					<!-- Selected Work Checkbox -->
+					<!-- Selected Project Checkbox -->
 					<div class="flex items-center gap-2 border border-line-soft bg-surface-2/40 p-3">
 						<input
 							id="selected"
@@ -674,7 +704,7 @@
 							class="size-4 border-line bg-surface-2 text-ink"
 						/>
 						<label for="selected" class="cursor-pointer text-xs text-ink">
-							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
+							Tampilkan sebagai <strong>Selected Project</strong> di beranda &amp; halaman CV
 						</label>
 					</div>
 				</div>
@@ -881,19 +911,27 @@
 						addButtonLabel="Tambah Metrik KPI"
 					/>
 
-					<!-- Selected Work Checkbox -->
-					<div class="flex items-center gap-2 border border-line-soft bg-surface-2/40 p-3">
-						<input
-							id="edit_selected"
-							name="selected"
-							type="checkbox"
-							value="true"
-							checked={selectedEditProject.selected}
-							class="size-4 border-line bg-surface-2 text-ink"
-						/>
-						<label for="edit_selected" class="cursor-pointer text-xs text-ink">
-							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
-						</label>
+					<!-- Selected Project Checkbox -->
+					<div class="flex flex-col gap-1 border border-line-soft bg-surface-2/40 p-3">
+						<div class="flex items-center gap-2">
+							<input
+								id="edit_selected"
+								name="selected"
+								type="checkbox"
+								value="true"
+								checked={selectedEditProject.selected}
+								class="size-4 border-line bg-surface-2 text-ink"
+							/>
+							<label for="edit_selected" class="cursor-pointer text-xs text-ink">
+								Tampilkan sebagai <strong>Selected Project</strong> di beranda &amp; halaman CV
+							</label>
+						</div>
+						{#if isLastSelectedInLang(selectedEditProject)}
+							<p class="text-[11px] text-amber-300">
+								Satu-satunya Selected Project untuk bahasa {selectedEditProject.lang} — pilih proyek
+								lain terlebih dahulu sebelum menonaktifkan.
+							</p>
+						{/if}
 					</div>
 				</div>
 

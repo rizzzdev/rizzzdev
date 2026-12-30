@@ -333,7 +333,7 @@ export function langHref(path: string): string {
 /** Route prefix per item type, language-aware: service → /services, etc. */
 export function hrefFor(item: DetailItem): string {
 	if ('num' in item) return langHref(`/services/${item.slug}`);
-	if ('year' in item) return langHref(`/work/${item.slug}`);
+	if ('year' in item) return langHref(`/projects/${item.slug}`);
 	return langHref(`/blog/${item.slug}`);
 }
 

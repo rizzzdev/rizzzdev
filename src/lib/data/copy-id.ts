@@ -14,7 +14,7 @@ export const copy: PageCopy = {
 	titleStack: 'Stack yang saya ~percaya~.',
 	eyebrowServices: '02 — Layanan',
 	titleServices: 'Solusi web yang ~menghilangkan hambatan~.',
-	eyebrowWork: '03 — Karya Pilihan',
+	eyebrowWork: '03 — Proyek Pilihan',
 	titleWork: 'Masalah, ~terpecahkan~.',
 	eyebrowBlog: '04 — Blog',
 	titleBlog: 'Catatan ~memecahkan masalah~.',
@@ -56,12 +56,12 @@ export const copy: PageCopy = {
 	servicesIndexTagline:
 		'Setiap layanan dimulai dari masalah Anda — lihat apa saja yang termasuk, stack, dan hasil yang bisa diharapkan.',
 	servicesIndexGroupTitle: 'Layanan',
-	workIndexEyebrow: 'Karya Pilihan',
+	workIndexEyebrow: 'Proyek',
 	workIndexHeading: 'Masalah,',
 	workIndexEmphasis: 'terpecahkan',
 	workIndexTagline:
 		'Setiap proyek dimulai dari masalah bisnis dan berakhir sebagai hasil terukur — buka kartu mana pun untuk cerita lengkapnya.',
-	workIndexGroupTitle: 'Karya pilihan',
+	workIndexGroupTitle: 'Semua proyek',
 	blogIndexEyebrow: 'Blog',
 	blogIndexHeading: 'Catatan',
 	blogIndexEmphasis: 'memecahkan masalah',

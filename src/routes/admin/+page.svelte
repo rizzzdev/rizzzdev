@@ -71,7 +71,7 @@
 	const tabs = $derived<{ key: Tab; label: string; count: number }[]>([
 		{ key: 'dashboard', label: 'Dashboard', count: 0 },
 		{ key: 'services', label: 'Services', count: content.services.length },
-		{ key: 'projects', label: 'Work', count: content.projects.length },
+		{ key: 'projects', label: 'Projects', count: content.projects.length },
 		{
 			key: 'selected',
 			label: 'Selected',
@@ -359,7 +359,7 @@
 				<div class="mt-12 flex flex-col gap-4">
 					<p class="max-w-xl text-ink-mute">
 						Master data bersifat <b class="text-ink">shared (tanpa bahasa)</b> — satu set untuk EN &amp;
-						ID. Item konten (service, work, blog) mereferensikan slug di sini, jadi pilihannya dibatasi.
+						ID. Item konten (service, project, blog) mereferensikan slug di sini, jadi pilihannya dibatasi.
 						Slug yang dihapus tetap dipakai item lama (nama tampil sebagai slug).
 					</p>
 					<AdminMasterEditor

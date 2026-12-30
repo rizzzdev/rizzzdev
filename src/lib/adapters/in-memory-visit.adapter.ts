@@ -22,7 +22,7 @@ export class InMemoryVisitAdapter implements VisitPort {
 		{
 			id: 'vis-02',
 			ipAddress: '54.210.12.98',
-			path: '/work',
+			path: '/projects',
 			referrer: 'https://github.com/rizzzdev',
 			source: 'SOCIAL',
 			countryCode: 'US',

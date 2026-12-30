@@ -119,7 +119,7 @@
 				: content.ui.metaBlogTitle
 	);
 	const crumbIndexPath = $derived(
-		service ? langHref('/services') : project ? langHref('/work') : langHref('/blog')
+		service ? langHref('/services') : project ? langHref('/projects') : langHref('/blog')
 	);
 	const breadcrumbJsonLd = $derived(
 		jsonLdString(

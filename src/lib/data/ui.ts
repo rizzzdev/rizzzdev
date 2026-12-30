@@ -8,6 +8,8 @@ export const ui: UiCopy = {
 	filterAll: 'All',
 	workLiveDemo: 'Live demo',
 	workGithub: 'GitHub',
+	workAllProjects: 'All projects',
+	servicesAllServices: 'All services',
 	blogReadArticle: 'Read article',
 	blogAllArticles: 'All articles',
 	formNameLabel: 'Name',

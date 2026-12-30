@@ -27,7 +27,7 @@ type SitemapCollections = {
 	posts: SitemapItem[];
 };
 
-const STATIC_PATHS = ['', '/services', '/work', '/blog'];
+const STATIC_PATHS = ['', '/services', '/projects', '/blog'];
 
 function lastmodFor(path: string, collections: SitemapCollections): string {
 	const base = path.replace(/^\/id/, '');
@@ -35,9 +35,9 @@ function lastmodFor(path: string, collections: SitemapCollections): string {
 		const post = collections.posts.find((postItem) => `/blog/${postItem.slug}` === base);
 		return post?.date ? toIsoDate(post.date) : '';
 	}
-	if (base.startsWith('/work/')) {
+	if (base.startsWith('/projects/')) {
 		const project = collections.projects.find(
-			(projectItem) => `/work/${projectItem.slug}` === base
+			(projectItem) => `/projects/${projectItem.slug}` === base
 		);
 		return project?.year ? toIsoDate(project.year) : '';
 	}
@@ -49,7 +49,7 @@ function pathsFor(collections: SitemapCollections): string[] {
 	return [
 		...STATIC_PATHS,
 		...collections.services.map((service) => `/services/${service.slug}`),
-		...collections.projects.map((project) => `/work/${project.slug}`),
+		...collections.projects.map((project) => `/projects/${project.slug}`),
 		...collections.posts.map((post) => `/blog/${post.slug}`)
 	];
 }

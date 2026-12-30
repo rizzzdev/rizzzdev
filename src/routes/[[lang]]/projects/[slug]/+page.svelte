@@ -22,7 +22,7 @@
 			description: seoDescription,
 			dateCreated: project.year || undefined,
 			creator: { '@type': 'Person', name: content.site.name, url: content.site.domain },
-			url: `${content.site.domain}${langHref(`/work/${project.slug}`)}`,
+			url: `${content.site.domain}${langHref(`/projects/${project.slug}`)}`,
 			image: projectImage
 		})
 	);

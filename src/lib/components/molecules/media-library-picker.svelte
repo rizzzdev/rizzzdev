@@ -36,7 +36,7 @@
 
 	const usageFilterTabs: Array<{ value: MediaUsageFilter; label: string }> = [
 		{ value: 'ALL', label: 'Semua Media' },
-		{ value: 'PROJECT', label: 'Dipakai Works' },
+		{ value: 'PROJECT', label: 'Dipakai Projects' },
 		{ value: 'SERVICE', label: 'Dipakai Services' },
 		{ value: 'BLOG', label: 'Dipakai Blogs' },
 		{ value: 'UNUSED', label: 'Belum Dipakai' }
@@ -50,7 +50,7 @@
 		for (const usageRef of assetItem.usages) {
 			const label =
 				usageRef.entityType === 'PROJECT'
-					? 'Works'
+					? 'Projects'
 					: usageRef.entityType === 'SERVICE'
 						? 'Services'
 						: 'Blogs';
@@ -208,7 +208,7 @@
 				<div>
 					<h3 class="text-base font-bold text-ink">{title}</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
-						Satu pustaka media bersama untuk Works, Services, dan Blogs — upload sekali, pakai di mana saja.
+						Satu pustaka media bersama untuk Projects, Services, dan Blogs — upload sekali, pakai di mana saja.
 					</p>
 				</div>
 				<button

@@ -33,6 +33,13 @@ export const load: PageServerLoad = async ({ url }) => {
 		id: allProjects.filter((projectItem) => projectItem.lang === 'ID').length
 	};
 
+	const selectedCounts = {
+		en: allProjects.filter((projectItem) => projectItem.lang === 'EN' && projectItem.selected)
+			.length,
+		id: allProjects.filter((projectItem) => projectItem.lang === 'ID' && projectItem.selected)
+			.length
+	};
+
 	const categoryCounts: Record<string, number> = {
 		all: allProjects.length
 	};
@@ -49,6 +56,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		currentLanguage: targetLanguageParam ?? 'ALL',
 		currentCategory: categoryParam ?? 'ALL',
 		languageCounts,
+		selectedCounts,
 		categoryCounts
 	};
 };
@@ -178,9 +186,12 @@ export const actions: Actions = {
 				}
 			});
 
+			const autoSelectedCreated =
+				!validationResult.data.selected && (createdProject.selected || alternateProject.selected);
 			return {
-				successMessage:
-					'Proyek portofolio berhasil dibuat dalam 2 bahasa sekaligus (EN & ID) untuk kemudahan penerjemahan.'
+				successMessage: autoSelectedCreated
+					? 'Proyek portofolio berhasil dibuat dalam 2 bahasa (EN & ID) dan otomatis ditandai sebagai Selected Project karena belum ada proyek pilihan pada bahasa terkait.'
+					: 'Proyek portofolio berhasil dibuat dalam 2 bahasa sekaligus (EN & ID) untuk kemudahan penerjemahan.'
 			};
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -359,7 +370,7 @@ export const actions: Actions = {
 			});
 
 			return {
-				successMessage: `Status Selected Work proyek ${updatedProject.title} berhasil diperbarui.`
+				successMessage: `Status Selected Project untuk proyek ${updatedProject.title} berhasil diperbarui.`
 			};
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =

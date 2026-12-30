@@ -1,5 +1,18 @@
 import { content, master } from '$lib/features/cms';
 import type { Project } from '$lib/data';
+import {
+	filterAndPaginateProjects,
+	selectedProjects,
+	type PaginatedProjectsResult,
+	type ProjectFilterOptions
+} from './projects';
+
+export {
+	filterAndPaginateProjects,
+	selectedProjects,
+	type PaginatedProjectsResult,
+	type ProjectFilterOptions
+};
 
 /**
  * Kunci filter — 'all' (semua proyek) atau slug kategori proyek dari master
@@ -27,17 +40,6 @@ export const portfolioFilter = $state<{ active: FilterKey }>({ active: 'all' });
 
 export function setFilter(key: FilterKey) {
 	portfolioFilter.active = key;
-}
-
-/**
- * Proyek yang ditandai `selected` di admin (tab Selected). Satu sumber seleksi
- * bersama untuk seksi Selected Work di beranda DAN halaman CV (features/cv).
- * Fallback: bila tidak ada yang dipilih, semua proyek tampil (seksi publik
- * tidak pernah kosong — dijelaskan di hint admin & halaman CV).
- */
-export function selectedProjects(projects: Project[]): Project[] {
-	const selected = projects.filter((project) => project.selected === true);
-	return selected.length > 0 ? selected : projects;
 }
 
 /** Pure helper: compute the visible projects for a given filter. */

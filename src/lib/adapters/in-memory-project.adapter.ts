@@ -8,6 +8,7 @@ import type {
 } from '$lib/modules/projects';
 
 export class InMemoryProjectAdapter implements ProjectPort {
+	private nextSequence = 1;
 	private records: ProjectRecord[] = [
 		{
 			id: 'proj-01-en',
@@ -203,7 +204,7 @@ export class InMemoryProjectAdapter implements ProjectPort {
 	}
 
 	async create(input: CreateProjectInput, actorId: string): Promise<ProjectRecord> {
-		const generatedId = `proj-${Date.now()}`;
+		const generatedId = `proj-${Date.now()}-${this.nextSequence++}`;
 		const createdRecord: ProjectRecord = {
 			id: generatedId,
 			lang: input.lang,

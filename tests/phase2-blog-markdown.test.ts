@@ -37,7 +37,7 @@ describe('Phase 2 — Markdown Engine, Code Blocks & Slug Helper', () => {
 	});
 
 	it('parses inline tokens safely and blocks javascript: URLs', () => {
-		expect(isSafeMarkdownHref('https://rizzz.dev/work')).toBe(true);
+		expect(isSafeMarkdownHref('https://rizzz.dev/projects')).toBe(true);
 		expect(isSafeMarkdownHref('/services')).toBe(true);
 		expect(isSafeMarkdownHref('javascript:alert(1)')).toBe(false);
 

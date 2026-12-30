@@ -40,7 +40,7 @@
 	<!-- `download` hanya dirender saat truthy: atribut `download` yang hadir
 		 (meski bernilai "false") membuat browser men-download target link. -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- Button adalah wrapper umum:
-		 href bisa path internal, fragment (#work), atau eksternal (mailto/http) —
+		 href bisa path internal, fragment (#projects), atau eksternal (mailto/http) —
 		 resolve() tidak bisa diterapkan tanpa syarat di sini. -->
 	<a
 		{href}

@@ -23,17 +23,17 @@
 <div class="card">
 	<div class="flex flex-wrap items-center justify-between gap-4 border-b border-line p-4">
 		<div>
-			<span class="group-title"> Selected — Work &amp; CV </span>
+			<span class="group-title"> Selected — Projects &amp; CV </span>
 			<p class="mt-1 max-w-xl text-ink-mute">
 				Proyek yang ditandai <b class="text-ink">Selected</b> tampil di seksi
-				<b class="text-ink">Selected Work</b> halaman utama dan di
+				<b class="text-ink">Selected Projects</b> halaman utama dan di
 				<a
 					class="text-ink underline underline-offset-4"
 					href={resolve('/cv')}
 					target="_blank"
 					rel="noopener">/cv</a
-				>. Di beranda urut sesuai tab Work; di CV diurutkan tahun terbaru. Kosongkan semua = semua
-				proyek tampil (tidak pernah kosong).
+				>. Di beranda urut sesuai tab Projects; di CV diurutkan tahun terbaru. Minimal 1 proyek wajib
+				ditandai Selected per bahasa.
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-3">
@@ -84,12 +84,12 @@
 
 		{#if projects.length === 0}
 			<p class="py-8 text-center font-mono text-micro tracking-hairline text-ink-faint">
-				Belum ada proyek — tambahkan di tab Work dulu.
+				Belum ada proyek — tambahkan di tab Projects dulu.
 			</p>
 		{/if}
 
 		<p class="border-t border-line pt-4 font-mono text-micro tracking-hairline text-ink-faint">
-			{publicCount} proyek akan tampil di Selected Work (beranda) &amp; CV · simpan dengan tombol Save
+			{publicCount} proyek akan tampil di Selected Projects (beranda) &amp; CV · simpan dengan tombol Save
 			changes agar tersimpan ke API.
 		</p>
 	</div>

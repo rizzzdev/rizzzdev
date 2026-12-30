@@ -146,6 +146,28 @@ export async function importProjectDocument(
 		);
 	}
 
+	if (options.conflictMode === 'upsert' && !document.selected) {
+		const failingLanguages: Array<'EN' | 'ID'> = [];
+		for (const [targetLang, existing] of [
+			['EN', existingEn],
+			['ID', existingId]
+		] as const) {
+			if (!existing?.selected) continue;
+			const activeInLang = await deps.projectService.listActiveProjects(targetLang);
+			const remainingSelected = activeInLang.filter(
+				(projectItem) => projectItem.id !== existing.id && projectItem.selected
+			).length;
+			if (remainingSelected === 0) {
+				failingLanguages.push(targetLang);
+			}
+		}
+		if (failingLanguages.length > 0) {
+			throw new Error(
+				`Minimal harus ada 1 Selected Project untuk bahasa ${failingLanguages.join(' & ')}.`
+			);
+		}
+	}
+
 	const { registeredStacks, registeredCategory } = options.autoRegisterMasterData
 		? await ensureMissingMasterData(deps, document, options.actorId)
 		: { registeredStacks: [], registeredCategory: null };

@@ -82,6 +82,8 @@ export interface UiCopy {
 	filterAll: string;
 	workLiveDemo: string;
 	workGithub: string;
+	workAllProjects: string;
+	servicesAllServices: string;
 	blogReadArticle: string;
 	blogAllArticles: string;
 	formNameLabel: string;

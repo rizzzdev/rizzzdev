@@ -60,7 +60,7 @@
 		<StatCard
 			value={data.statistics.totalProjects}
 			label="Portofolio Proyek"
-			delta="{data.statistics.selectedProjectsCount} Selected Work · EN: {data.statistics.projectsEnCount} / ID: {data.statistics.projectsIdCount}"
+			delta="{data.statistics.selectedProjectsCount} Selected Project · EN: {data.statistics.projectsEnCount} / ID: {data.statistics.projectsIdCount}"
 		/>
 		<StatCard
 			value={data.statistics.totalServices}
