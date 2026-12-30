@@ -36,7 +36,7 @@
 			</span>
 		{/if}
 	</a>
-	<div class="flex flex-1 flex-col gap-4 p-6">
+	<div class="flex flex-1 flex-col gap-4 p-5 sm:p-6">
 		<div class="flex items-center justify-between gap-3">
 			<span class="font-mono text-meta tracking-mono text-ink-mute">{project.year}</span>
 			<Badge pill>{projectCategoryName(project.category)}</Badge>
@@ -47,13 +47,13 @@
 			>
 		</h3>
 		<p class="line-clamp-3 text-caption text-ink-mute">{cardSummary}</p>
-		<div class="mt-auto flex gap-6 pt-2">
+		<div class="mt-auto flex flex-wrap gap-x-6 gap-y-2 pt-1">
 			{#if project.links.demo}
 				<a
 					href={project.links.demo}
 					rel="external"
 					aria-label={`${project.title} live demo`}
-					class="inline-flex items-center gap-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
+					class="inline-flex min-h-11 items-center gap-2 py-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
 				>
 					<span>{content.ui.workLiveDemo}</span>
 					<Icon
@@ -68,7 +68,7 @@
 					href={project.links.github}
 					rel="external"
 					aria-label={`${project.title} on GitHub`}
-					class="inline-flex items-center gap-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
+					class="inline-flex min-h-11 items-center gap-2 py-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
 				>
 					<span>{content.ui.workGithub}</span>
 					<Icon

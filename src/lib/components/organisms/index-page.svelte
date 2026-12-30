@@ -22,7 +22,7 @@
 	<div class="container-lux">
 		<BackHomeLink href={langHref('/')} label={content.ui.indexBackHome} />
 
-		<header class="w-full">
+		<header class="max-w-3xl">
 			<Eyebrow>{eyebrow}</Eyebrow>
 			<h1 class="mt-4 font-serif text-detail tracking-title">
 				{heading}

@@ -21,13 +21,13 @@
 	} = $props();
 </script>
 
-<a href={resolve(href)} class="related-card card-lift card block p-8">
-	{#if thumbnail}
-		<!-- full-bleed: negatif margin menembus padding p-8 kartu -->
-		<div class="aspect-art -mx-8 -mt-8 -mb-6 overflow-hidden border-b border-line">
-			<Thumb path={thumbnail} {title} meta={badge} />
-		</div>
-	{/if}
+<a href={resolve(href)} class="related-card card-lift card flex h-full flex-col p-5 sm:p-6 lg:p-8">
+	<!-- full-bleed: selalu tampil (thumbnail atau fallback) agar tinggi kartu seragam di grid -->
+	<div
+		class="aspect-art -mx-5 -mt-5 mb-5 overflow-hidden border-b border-line sm:-mx-6 sm:-mt-6 sm:mb-6 lg:-mx-8 lg:-mt-8 lg:mb-6"
+	>
+		<Thumb path={thumbnail} {title} meta={badge ?? num} fit="contain" />
+	</div>
 	<div class="flex items-center justify-between gap-3">
 		{#if badge}
 			<Badge>{badge}</Badge>
@@ -38,6 +38,6 @@
 			<span class="font-mono text-meta tracking-mono text-ink-mute">{year}</span>
 		{/if}
 	</div>
-	<h4 class="card-title mt-6">{title}</h4>
+	<h4 class="card-title mt-5 sm:mt-6">{title}</h4>
 	<p class="mt-2 text-caption text-ink-mute">{sub}</p>
 </a>

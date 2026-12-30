@@ -10,10 +10,10 @@
 	--black: #000000;
 
 	/* semantic — dark (default) */
-	--bg: #000000;
-	--bg-alt: #0a0a0a;
-	--surface: #0a0a0a;
-	--surface-2: #121212;
+	--bg: #09090b;
+	--bg-alt: #0f0f12;
+	--surface: #111114;
+	--surface-2: #18181b;
 	--text: #ffffff;
 	--text-secondary: #d4d4d8;
 	--text-muted: #a1a1aa;
@@ -145,8 +145,8 @@ html.theme-switching *::after {
 	--text-compact--line-height: 1.35;
 	--text-intro: clamp(28px, 3.2vw, 40px);
 	--text-intro--line-height: 1.15;
-	--text-detail: clamp(40px, 6vw, 72px);
-	--text-detail--line-height: 1.05;
+	--text-detail: clamp(30px, 5.5vw, 68px);
+	--text-detail--line-height: 1.08;
 	--text-lead: 28px;
 	--text-lead--line-height: 1.15;
 	--text-card: 24px;

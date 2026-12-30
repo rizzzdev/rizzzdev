@@ -4,7 +4,7 @@
 </script>
 
 <div
-	class="mt-24 flex flex-col items-start gap-6 border border-line bg-base-alt p-12 lg:flex-row lg:items-center lg:justify-between lg:gap-12"
+	class="mt-14 flex flex-col items-start gap-6 border border-line bg-base-alt p-6 sm:mt-20 sm:p-8 lg:mt-24 lg:flex-row lg:items-center lg:justify-between lg:gap-12 lg:p-12"
 >
 	<div class="flex flex-col gap-4">
 		<h2 class="font-serif text-intro">

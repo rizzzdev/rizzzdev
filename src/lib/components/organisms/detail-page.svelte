@@ -38,7 +38,7 @@
 	import type { DetailItem, Post, Project, Service } from '$lib/data';
 
 	// kelas panel info kanan/kiri — dipakai berulang di halaman ini
-	const panelCardClass = 'card flex flex-col gap-6 p-8';
+	const panelCardClass = 'card flex flex-col gap-5 p-5 sm:gap-6 sm:p-6 lg:p-8';
 
 	let { item }: { item: DetailItem } = $props();
 
@@ -63,6 +63,9 @@
 	const kpis = $derived(project?.kpis ?? []);
 	const galleryItems = $derived(project?.gallery ?? service?.gallery ?? []);
 	const headerThumbnail = $derived(resolvePrimaryThumbnail(item));
+	const showHeroVisualColumn = $derived(Boolean(headerThumbnail) || Boolean(project));
+	const snapshotKpis = $derived(kpis.slice(0, 2));
+	const snapshotStack = $derived(project?.stack.slice(0, 6) ?? []);
 	const sectionTitle = $derived(
 		service ? content.ui.detailWhatsIncluded : project ? content.ui.detailKeyHighlights : ''
 	);
@@ -135,33 +138,23 @@
 	<JsonLd data={breadcrumbJsonLd} />
 </svelte:head>
 
-<div class="min-h-svh pt-34 pb-24">
+<div class="min-h-svh pt-24 pb-16 sm:pt-28 lg:pt-34 lg:pb-24">
 	<div class="container-lux">
 		<BackHomeLink href={langHref('/')} label={content.ui.detailBackHome} />
 
 		<header
-			class={headerThumbnail
-				? 'grid grid-cols-1 lg:grid-cols-12 lg:items-start lg:gap-x-12'
-				: 'w-full'}
+			class={showHeroVisualColumn
+				? 'grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:gap-y-0'
+				: 'max-w-3xl'}
 		>
-			<div class={headerThumbnail ? 'lg:col-span-7' : ''}>
+			<div class={showHeroVisualColumn ? 'lg:col-span-7' : ''}>
 				<Eyebrow>{eyebrow}</Eyebrow>
 				<h1 class="mt-4 font-serif text-detail tracking-title">{item.title}</h1>
-			</div>
 
-			{#if headerThumbnail}
-				<div
-					class="aspect-art mt-8 overflow-hidden lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:mt-0"
-				>
-					<Thumb path={headerThumbnail} title={item.title} meta={badgeFor(item)} />
-				</div>
-			{/if}
-
-			<div class={headerThumbnail ? 'lg:col-span-7' : ''}>
 				{#if taglineParagraphs.length > 0}
-					<div class="mt-6 flex max-w-xl flex-col gap-3 lg:max-w-2xl">
+					<div class="mt-6 flex max-w-[65ch] flex-col gap-4 sm:gap-5">
 						{#each taglineParagraphs as paragraph, index (index)}
-							<p class="text-body text-ink-mute">{paragraph}</p>
+							<p class="leading-[1.65] text-base text-ink-soft sm:text-body">{paragraph}</p>
 						{/each}
 					</div>
 				{/if}
@@ -177,12 +170,12 @@
 				</div>
 
 				{#if project && (project.links.demo || project.links.github)}
-					<div class="mt-6 flex flex-wrap gap-6">
+					<div class="mt-5 flex flex-wrap gap-x-6 gap-y-2">
 						{#if project.links.demo}
 							<a
 								href={project.links.demo}
 								rel="external"
-								class="inline-flex items-center gap-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
+								class="inline-flex min-h-11 items-center gap-2 py-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
 							>
 								<span>{content.ui.detailLiveDemo}</span>
 								<Icon name="arrow-up-right" size={14} />
@@ -192,7 +185,7 @@
 							<a
 								href={project.links.github}
 								rel="external"
-								class="inline-flex items-center gap-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
+								class="inline-flex min-h-11 items-center gap-2 py-2 font-mono text-meta font-semibold tracking-mono-sm text-ink-soft uppercase transition-colors duration-300 hover:text-ink"
 							>
 								<span>{content.ui.detailGithub}</span>
 								<Icon name="arrow-up-right" size={14} />
@@ -201,6 +194,56 @@
 					</div>
 				{/if}
 			</div>
+
+			{#if headerThumbnail}
+				<div class="aspect-art overflow-hidden border border-line bg-art-bg lg:col-span-5">
+					<Thumb
+						path={headerThumbnail}
+						title={item.title}
+						meta={badgeFor(item)}
+						eager
+						fit="contain"
+					/>
+				</div>
+			{:else if project}
+				<aside
+					aria-label={lang.value === 'id' ? 'Ringkasan Proyek' : 'Project Snapshot'}
+					class="card hidden flex-col gap-6 p-8 lg:col-span-5 lg:flex"
+				>
+					<span class="label-micro">
+						{lang.value === 'id' ? 'Ringkasan Proyek' : 'Project Snapshot'}
+					</span>
+					<div class="grid grid-cols-2 gap-4 border-b border-line pb-5">
+						<div>
+							<span class="label-micro block">{lang.value === 'id' ? 'Tahun' : 'Year'}</span>
+							<b class="mt-1 block font-mono text-caption font-semibold text-ink">
+								{project.year}
+							</b>
+						</div>
+						<div>
+							<span class="label-micro block">
+								{lang.value === 'id' ? 'Kategori' : 'Category'}
+							</span>
+							<b class="mt-1 block font-mono text-caption font-semibold text-ink">
+								{projectCategoryName(project.category)}
+							</b>
+						</div>
+					</div>
+					{#if snapshotKpis.length > 0}
+						<div>
+							{#each snapshotKpis as kpi, index (index)}
+								<ResultRow value={kpi.value} label={kpi.label} />
+							{/each}
+						</div>
+					{/if}
+					{#if snapshotStack.length > 0}
+						<div class="flex flex-col gap-3">
+							<span class="label-micro">{content.ui.detailStack}</span>
+							<StackChips items={snapshotStack} />
+						</div>
+					{/if}
+				</aside>
+			{/if}
 		</header>
 
 		{#if post}
@@ -360,20 +403,20 @@
 		{/if}
 
 		{#if project}
-			<div class="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
-				<section class="card p-8">
+			<div class="mt-10 grid grid-cols-1 gap-6 sm:mt-14 lg:mt-16 lg:grid-cols-2">
+				<section class="card p-5 sm:p-6 lg:p-8">
 					<h3 class="card-title">{content.ui.detailProblem}</h3>
-					<div class="mt-4 flex flex-col gap-4">
+					<div class="mt-4 flex max-w-[65ch] flex-col gap-4 sm:gap-5">
 						{#each problemParagraphs as paragraph, index (index)}
-							<p class="text-ink-mute">{paragraph}</p>
+							<p class="leading-[1.65] text-base text-ink-soft sm:text-body">{paragraph}</p>
 						{/each}
 					</div>
 				</section>
-				<section class="card p-8">
+				<section class="card p-5 sm:p-6 lg:p-8">
 					<h3 class="card-title">{content.ui.detailSolution}</h3>
-					<div class="mt-4 flex flex-col gap-4">
+					<div class="mt-4 flex max-w-[65ch] flex-col gap-4 sm:gap-5">
 						{#each solution as paragraph, index (index)}
-							<p class="text-ink-mute">{paragraph}</p>
+							<p class="leading-[1.65] text-base text-ink-soft sm:text-body">{paragraph}</p>
 						{/each}
 					</div>
 				</section>
@@ -381,7 +424,7 @@
 		{/if}
 
 		{#if sectionTitle}
-			<h2 class="mt-16 font-serif text-lead">{sectionTitle}</h2>
+			<h2 class="mt-10 font-serif text-lead sm:mt-14 lg:mt-16">{sectionTitle}</h2>
 			<div class={featuresGridClass}>
 				{#each features as feature, index (index)}
 					<FeatureRow num={feature.value} text={feature.label} />
@@ -390,7 +433,7 @@
 		{/if}
 
 		{#if service}
-			<div class="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
+			<div class="mt-10 grid grid-cols-1 gap-6 sm:mt-14 lg:mt-16 lg:grid-cols-2">
 				<section class={panelCardClass}>
 					<h3 class="card-title">{content.ui.detailDeliverables}</h3>
 					<StackChips items={service.deliverables} />
@@ -401,7 +444,7 @@
 				</section>
 			</div>
 		{:else if project}
-			<div class="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
+			<div class="mt-10 grid grid-cols-1 gap-6 sm:mt-14 lg:mt-16 lg:grid-cols-2">
 				<section class={panelCardClass}>
 					<h3 class="card-title">{content.ui.detailStack}</h3>
 					<StackChips items={project.stack} />
