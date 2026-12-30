@@ -60,6 +60,10 @@ enum AuditEntityType {
   CONTENT
   THUMBNAIL
   MEDIA
+  TECH_STACK
+  POST_CATEGORY
+  PROJECT_CATEGORY
+  INQUIRY
 }
 
 // ---------------------------------------------------------------------------

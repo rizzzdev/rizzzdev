@@ -1,4 +1,5 @@
 import { prisma, type ProjectCategory } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	ProjectCategoryPort,
 	ProjectCategoryRecord,
@@ -90,5 +91,37 @@ export class PrismaProjectCategoryAdapter implements ProjectCategoryPort {
 				deletedBy: actorId
 			}
 		});
+	}
+
+	async softDeleteMany(projectCategoryIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		if (projectCategoryIds.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetRecords = await prisma.projectCategory.findMany({
+			where: { id: { in: projectCategoryIds }, deletedAt: null },
+			select: { id: true, name: true, slug: true }
+		});
+		if (targetRecords.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetIds = targetRecords.map((item) => item.id);
+		const updateResult = await prisma.projectCategory.updateMany({
+			where: { id: { in: targetIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+
+		return {
+			deletedCount: updateResult.count,
+			deletedItems: targetRecords.map((item) => ({
+				id: item.id,
+				label: item.name,
+				slug: item.slug
+			}))
+		};
 	}
 }

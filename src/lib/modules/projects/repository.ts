@@ -1,4 +1,5 @@
 import type { Lang } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { ProjectPort } from './port';
 import type { ProjectRecord } from './types';
 import type { CreateProjectInput, UpdateProjectInput } from './dto';
@@ -36,5 +37,9 @@ export class ProjectRepository {
 
 	softDelete(projectId: string, actorId: string): Promise<void> {
 		return this.projectAdapter.softDelete(projectId, actorId);
+	}
+
+	softDeleteMany(projectIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.projectAdapter.softDeleteMany(projectIds, actorId);
 	}
 }

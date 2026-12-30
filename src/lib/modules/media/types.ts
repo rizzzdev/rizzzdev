@@ -53,3 +53,21 @@ export interface MediaAssetWithUsage extends MediaAssetRecord {
 	usages: MediaUsageReference[];
 	usageCount: number;
 }
+
+export interface BlockedMediaAssetUsage {
+	id: string;
+	filename: string;
+	url: string;
+	usages: MediaUsageReference[];
+}
+
+export type BulkDeleteMediaResult =
+	| {
+			status: 'blocked';
+			blockedAssets: BlockedMediaAssetUsage[];
+	  }
+	| {
+			status: 'deleted';
+			deletedAssets: MediaAssetRecord[];
+			usagesByUrl: Record<string, MediaUsageReference[]>;
+	  };

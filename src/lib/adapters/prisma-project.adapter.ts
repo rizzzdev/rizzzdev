@@ -1,6 +1,10 @@
 import { prisma, type Lang, type Project, type Prisma } from '$lib/db';
 import type { ValueLabelPair } from '$lib/data';
-import { toGalleryMediaArray, toInputJsonGallery } from '$lib/modules/shared';
+import {
+	toGalleryMediaArray,
+	toInputJsonGallery,
+	type BulkDeleteResult
+} from '$lib/modules/shared';
 import type {
 	ProjectPort,
 	ProjectRecord,
@@ -233,5 +237,38 @@ export class PrismaProjectAdapter implements ProjectPort {
 				deletedBy: actorId
 			}
 		});
+	}
+
+	async softDeleteMany(projectIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		if (projectIds.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetRecords = await prisma.project.findMany({
+			where: { id: { in: projectIds }, deletedAt: null },
+			select: { id: true, title: true, slug: true, lang: true }
+		});
+		if (targetRecords.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetIds = targetRecords.map((item) => item.id);
+		const updateResult = await prisma.project.updateMany({
+			where: { id: { in: targetIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+
+		return {
+			deletedCount: updateResult.count,
+			deletedItems: targetRecords.map((item) => ({
+				id: item.id,
+				label: item.title,
+				slug: item.slug,
+				lang: item.lang
+			}))
+		};
 	}
 }

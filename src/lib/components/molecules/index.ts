@@ -1,5 +1,7 @@
 export { default as BackHomeLink } from './back-home-link.svelte';
 export { default as BlogCard } from './blog-card.svelte';
+export { default as BulkActionBar } from './bulk-action-bar.svelte';
+export { createBulkSelection, executeBulkDeleteRequest } from './bulk-selection.svelte';
 export { default as CollapseSection } from './collapse-section.svelte';
 export { default as ConfirmModal } from './confirm-modal.svelte';
 export { getActiveConfirm, requestConfirm, settleConfirm } from './confirm-request.svelte';
@@ -14,6 +16,7 @@ export { default as GalleryUploadInput } from './gallery-upload-input.svelte';
 export { default as ImageLightboxModal } from './image-lightbox-modal.svelte';
 export { default as InquiryTable } from './inquiry-table.svelte';
 export { default as ImageUploadInput } from './image-upload-input.svelte';
+export { default as JsonPayloadModal } from './json-payload-modal.svelte';
 export { default as MarkdownArticle } from './markdown-article.svelte';
 export { default as MediaLibraryPicker } from './media-library-picker.svelte';
 export { default as PaginationControl } from './pagination-control.svelte';

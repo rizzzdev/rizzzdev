@@ -1,16 +1,21 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
 	import type { GalleryMediaItem } from '$lib/data';
 	import type { ServiceRecord } from '$lib/modules/services';
 	import { DataTable } from '$lib/components/organisms';
 	import {
+		BulkActionBar,
 		CustomSelect,
 		GalleryUploadInput,
 		ImageUploadInput,
 		PaginationControl,
-		StringListInput
+		StringListInput,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm
 	} from '$lib/components/molecules';
 	import {
 		Badge,
@@ -19,7 +24,8 @@
 		Icon,
 		Input,
 		Spinner,
-		Textarea
+		Textarea,
+		TriStateCheckbox
 	} from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
@@ -55,6 +61,47 @@
 	const paginatedServices = $derived(
 		data.services.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 	);
+	const visibleServiceIds = $derived(paginatedServices.map((serviceItem) => serviceItem.id));
+
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+	let bulkFeedback = $state<{ type: 'success' | 'error'; message: string } | null>(null);
+
+	async function handleBulkDelete(): Promise<void> {
+		if (selection.count === 0) return;
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} layanan?`,
+			message: `${selection.count} layanan terpilih akan dihapus (soft delete).`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		bulkFeedback = null;
+		try {
+			const result = await executeBulkDeleteRequest('/api/admin/services/bulk-delete', {
+				ids: selection.selectedIds
+			});
+			if (!result.ok) {
+				throw new Error(result.message || 'Gagal menghapus layanan terpilih.');
+			}
+			bulkFeedback = {
+				type: 'success',
+				message: `${result.deletedCount ?? selection.count} layanan berhasil dihapus.`
+			};
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			bulkFeedback = {
+				type: 'error',
+				message:
+					errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus layanan.'
+			};
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	const languageOptions = [
 		{ value: 'EN', label: 'English (EN)' },
@@ -150,7 +197,15 @@
 	</div>
 
 	<!-- Feedback Alert -->
-	{#if form?.errorMessage}
+	{#if bulkFeedback}
+		<div
+			class="border p-4 text-xs {bulkFeedback.type === 'error'
+				? 'border-red-500/30 bg-red-500/10 text-red-400'
+				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
+		>
+			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+		</div>
+	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
 			✕ {form.errorMessage}
 		</div>
@@ -159,6 +214,14 @@
 			✓ {form.successMessage}
 		</div>
 	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel="layanan"
+		ondelete={() => void handleBulkDelete()}
+		onclear={() => selection.clear()}
+	/>
 
 	<!-- Services Data Table with Smart Pagination -->
 	<DataTable
@@ -169,6 +232,14 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.isAllVisibleSelected(visibleServiceIds)}
+						indeterminate={selection.isSomeVisibleSelected(visibleServiceIds)}
+						ariaLabel="Pilih semua layanan di halaman ini"
+						onchange={() => selection.toggleAllVisible(visibleServiceIds)}
+					/>
+				</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Media</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">No</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
@@ -182,7 +253,14 @@
 		{#snippet row(serviceRecord)}
 			{@const previewThumb =
 				serviceRecord.thumbnailUrl || serviceRecord.gallery[0]?.url || ''}
-			<tr class="transition-colors hover:bg-surface-2/50">
+			<tr class="transition-colors hover:bg-surface-2/50 {selection.has(serviceRecord.id) ? 'bg-surface-2/70' : ''}">
+				<td class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.has(serviceRecord.id)}
+						ariaLabel={`Pilih layanan ${serviceRecord.title}`}
+						onchange={() => selection.toggleOne(serviceRecord.id)}
+					/>
+				</td>
 				<td class="px-4 py-3">
 					<div class="flex items-center gap-2">
 						<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
@@ -274,7 +352,10 @@
 				{totalPages}
 				totalItems={data.services.length}
 				{pageSize}
-				onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+				onpagechange={(targetPageNumber) => {
+					currentPage = targetPageNumber;
+					selection.clear();
+				}}
 			/>
 		{/snippet}
 	</DataTable>

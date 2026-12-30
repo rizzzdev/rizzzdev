@@ -8,7 +8,14 @@
 		uploadImageBatch,
 		type UploadBatchItemResult
 	} from '$lib/features/media';
-	import { Badge, Button, Icon, Spinner } from '$lib/components/atoms';
+	import {
+		BulkActionBar,
+		PaginationControl,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm
+	} from '$lib/components/molecules';
+	import { Badge, Button, Icon, Spinner, TriStateCheckbox } from '$lib/components/atoms';
 
 	interface PageProperties {
 		data: PageData;
@@ -27,6 +34,85 @@
 	let isSavingEdit = $state(false);
 	let deletingId = $state<string | null>(null);
 	let fileInputElement = $state<HTMLInputElement | null>(null);
+
+	let currentPage = $state(1);
+	const pageSize = 12;
+	const totalPages = $derived(Math.max(1, Math.ceil(data.assets.length / pageSize)));
+	const paginatedAssets = $derived(
+		data.assets.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+	);
+	const visibleAssetIds = $derived(paginatedAssets.map((assetItem) => assetItem.id));
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+
+	$effect(() => {
+		void data.currentUsage;
+		void data.searchQuery;
+		currentPage = 1;
+		selection.clear();
+	});
+
+	$effect(() => {
+		if (currentPage > totalPages) {
+			currentPage = totalPages;
+		}
+	});
+
+	async function handleBulkDeleteMedia(): Promise<void> {
+		if (selection.count === 0) return;
+
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} aset media?`,
+			message: `${selection.count} media terpilih akan di-soft delete di database dan file fisiknya dihapus dari server.`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		try {
+			let result = await executeBulkDeleteRequest('/api/admin/media/bulk-delete', {
+				ids: selection.selectedIds,
+				force: false
+			});
+
+			if (!result.ok && result.status === 409 && result.code === 'MEDIA_IN_USE') {
+				const blockedList = result.blockedAssets ?? [];
+				const previewNames = blockedList
+					.slice(0, 3)
+					.map((item) => `${item.filename} (${item.usages.join(', ')})`)
+					.join('; ');
+				const forceConfirmed = await requestConfirm({
+					title: `${blockedList.length} media sedang dipakai di konten`,
+					message: `Media berikut masih terhubung ke konten aktif: ${previewNames}. Tetap hapus paksa beserta file fisiknya?`,
+					confirmLabel: 'Tetap Hapus Paksa',
+					cancelLabel: 'Batal'
+				});
+				if (!forceConfirmed) {
+					return;
+				}
+				result = await executeBulkDeleteRequest('/api/admin/media/bulk-delete', {
+					ids: selection.selectedIds,
+					force: true
+				});
+			}
+
+			if (!result.ok) {
+				throw new Error(result.message || 'Gagal menghapus media terpilih.');
+			}
+
+			feedbackType = 'success';
+			feedbackMessage = `${result.deletedCount ?? selection.count} aset media berhasil di-soft delete dan file fisiknya dihapus.`;
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			feedbackType = 'error';
+			feedbackMessage =
+				errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus media terpilih.';
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	function getUsageBadges(assetItem: MediaAssetWithUsage): string[] {
 		const badges: string[] = [];
@@ -332,6 +418,36 @@
 		</div>
 	{/if}
 
+	{#if data.assets.length > 0}
+		<div class="flex flex-wrap items-center justify-between gap-3 border border-line/60 bg-surface px-4 py-2.5">
+			<div class="flex items-center gap-2.5">
+				<TriStateCheckbox
+					checked={selection.isAllVisibleSelected(visibleAssetIds)}
+					indeterminate={selection.isSomeVisibleSelected(visibleAssetIds)}
+					ariaLabel="Pilih semua media di halaman ini"
+					onchange={() => selection.toggleAllVisible(visibleAssetIds)}
+				/>
+				<span class="text-xs font-medium text-ink-mute">
+					{#if selection.isAllVisibleSelected(visibleAssetIds)}
+						Semua media ({visibleAssetIds.length}) terpilih
+					{:else if selection.isSomeVisibleSelected(visibleAssetIds)}
+						{selection.count} dari {visibleAssetIds.length} media terpilih
+					{:else}
+						Pilih semua media di halaman ini ({visibleAssetIds.length})
+					{/if}
+				</span>
+			</div>
+		</div>
+	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel="aset media"
+		ondelete={() => void handleBulkDeleteMedia()}
+		onclear={() => selection.clear()}
+	/>
+
 	<!-- Media Grid -->
 	{#if data.assets.length === 0}
 		<div
@@ -345,17 +461,33 @@
 		</div>
 	{:else}
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-			{#each data.assets as assetItem (assetItem.id)}
+			{#each paginatedAssets as assetItem (assetItem.id)}
 				{@const usageBadges = getUsageBadges(assetItem)}
-				<article class="card flex flex-col overflow-hidden border border-line bg-surface">
-					<div class="relative aspect-video w-full overflow-hidden bg-surface-2">
+				{@const isSelected = selection.has(assetItem.id)}
+				<article
+					class="card flex flex-col overflow-hidden border bg-surface transition-colors {isSelected
+						? 'border-ink ring-1 ring-ink'
+						: 'border-line'}"
+				>
+					<div class="group relative aspect-video w-full overflow-hidden bg-surface-2">
 						<img
 							src={assetItem.url}
 							alt={assetItem.defaultAlt || assetItem.filename}
 							loading="lazy"
 							class="size-full object-cover"
 						/>
-						<div class="absolute top-2 left-2 flex flex-wrap gap-1">
+						<div class="absolute top-2 left-2 z-10 flex items-center gap-1.5">
+							<div
+								class="flex size-6 items-center justify-center border border-white/25 bg-black/75 backdrop-blur-xs transition-opacity {isSelected
+									? 'opacity-100'
+									: 'opacity-80 group-hover:opacity-100'}"
+							>
+								<TriStateCheckbox
+									checked={isSelected}
+									ariaLabel={`Pilih media ${assetItem.filename}`}
+									onchange={() => selection.toggleOne(assetItem.id)}
+								/>
+							</div>
 							{#if usageBadges.length > 0}
 								{#each usageBadges as badgeLabel (badgeLabel)}
 									<Badge variant="solid" class="bg-black/80 font-mono text-[10px] text-white">
@@ -425,6 +557,19 @@
 					</div>
 				</article>
 			{/each}
+		</div>
+
+		<div class="pt-2">
+			<PaginationControl
+				{currentPage}
+				{totalPages}
+				totalItems={data.assets.length}
+				{pageSize}
+				onpagechange={(targetPageNumber) => {
+					currentPage = targetPageNumber;
+					selection.clear();
+				}}
+			/>
 		</div>
 	{/if}
 </div>

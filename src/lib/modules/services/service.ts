@@ -1,4 +1,5 @@
 import type { Lang } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { ServiceRepository } from './repository';
 import type { ServiceRecord } from './types';
 import type { CreateServiceInput, UpdateServiceInput } from './dto';
@@ -40,5 +41,9 @@ export class ServiceService {
 
 	async deleteService(serviceId: string, actorId: string): Promise<void> {
 		return this.serviceRepository.softDelete(serviceId, actorId);
+	}
+
+	async deleteServicesBulk(serviceIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.serviceRepository.softDeleteMany(serviceIds, actorId);
 	}
 }

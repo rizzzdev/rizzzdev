@@ -101,7 +101,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	if (
-		(requestedPath.startsWith('/api/uploads') || requestedPath.startsWith('/api/media')) &&
+		(requestedPath.startsWith('/api/uploads') ||
+			requestedPath.startsWith('/api/media') ||
+			requestedPath.startsWith('/api/admin')) &&
 		!event.locals.adminSession
 	) {
 		return new Response(JSON.stringify({ message: 'Unauthorized. Silakan login terlebih dahulu.' }), {

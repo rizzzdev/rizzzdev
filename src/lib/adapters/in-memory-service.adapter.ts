@@ -1,4 +1,5 @@
 import type { Lang } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	ServicePort,
 	ServiceRecord,
@@ -246,5 +247,24 @@ export class InMemoryServiceAdapter implements ServicePort {
 				deletedBy: actorId
 			};
 		}
+	}
+
+	async softDeleteMany(serviceIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		const idSet = new Set(serviceIds);
+		const now = new Date();
+		const deletedItems: BulkDeleteResult['deletedItems'] = [];
+		this.records = this.records.map((recordItem) => {
+			if (recordItem.deletedAt === null && idSet.has(recordItem.id)) {
+				deletedItems.push({
+					id: recordItem.id,
+					label: recordItem.title,
+					slug: recordItem.slug,
+					lang: recordItem.lang
+				});
+				return { ...recordItem, deletedAt: now, deletedBy: actorId };
+			}
+			return recordItem;
+		});
+		return { deletedCount: deletedItems.length, deletedItems };
 	}
 }

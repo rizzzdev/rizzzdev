@@ -1,6 +1,7 @@
 import type { StoredImageSummary } from '$lib/modules/file-storage';
 import type { MediaRepository } from './repository';
 import type {
+	BulkDeleteMediaResult,
 	CreateMediaAssetInput,
 	MediaAssetRecord,
 	MediaAssetWithUsage,
@@ -34,16 +35,17 @@ export class MediaService {
 
 	async listActiveMediaWithUsage(filter?: MediaListFilter): Promise<MediaAssetWithUsage[]> {
 		const assets = await this.mediaRepository.listActive({ search: filter?.search });
-		const enrichedAssets = await Promise.all(
-			assets.map(async (assetItem) => {
-				const usages = await this.mediaRepository.findUsagesByUrl(assetItem.url);
-				return {
-					...assetItem,
-					usages,
-					usageCount: usages.length
-				};
-			})
+		const usagesByUrl = await this.mediaRepository.findUsagesByUrls(
+			assets.map((assetItem) => assetItem.url)
 		);
+		const enrichedAssets = assets.map((assetItem) => {
+			const usages = usagesByUrl[assetItem.url] ?? [];
+			return {
+				...assetItem,
+				usages,
+				usageCount: usages.length
+			};
+		});
 
 		return enrichedAssets.filter((assetWithUsage) =>
 			matchesUsageFilter(assetWithUsage, filter?.usage)
@@ -155,5 +157,46 @@ export class MediaService {
 
 		await this.mediaRepository.softDelete(mediaId, actorId);
 		return { deletedAsset: existingAsset, usages };
+	}
+
+	async deleteAssetsBulk(
+		mediaIds: string[],
+		actorId: string,
+		forceDelete = false
+	): Promise<BulkDeleteMediaResult> {
+		const existingAssets = await this.mediaRepository.findByIds(mediaIds);
+		if (existingAssets.length === 0) {
+			return { status: 'deleted', deletedAssets: [], usagesByUrl: {} };
+		}
+
+		const usagesByUrl = await this.mediaRepository.findUsagesByUrls(
+			existingAssets.map((assetItem) => assetItem.url)
+		);
+
+		if (!forceDelete) {
+			const blockedAssets = existingAssets
+				.map((assetItem) => ({
+					id: assetItem.id,
+					filename: assetItem.filename,
+					url: assetItem.url,
+					usages: usagesByUrl[assetItem.url] ?? []
+				}))
+				.filter((assetItem) => assetItem.usages.length > 0);
+
+			if (blockedAssets.length > 0) {
+				return { status: 'blocked', blockedAssets };
+			}
+		}
+
+		await this.mediaRepository.softDeleteMany(
+			existingAssets.map((assetItem) => assetItem.id),
+			actorId
+		);
+
+		return {
+			status: 'deleted',
+			deletedAssets: existingAssets,
+			usagesByUrl
+		};
 	}
 }

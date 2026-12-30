@@ -1,3 +1,5 @@
+import type { Lang } from '$lib/db';
+
 export interface SoftDeletableFields {
 	createdAt: Date;
 	updatedAt: Date;
@@ -9,4 +11,16 @@ export interface SoftDeletableFields {
 
 export interface ActorContext {
 	actorId: string;
+}
+
+export interface BulkDeletedItemSummary {
+	id: string;
+	label: string;
+	slug?: string;
+	lang?: Lang;
+}
+
+export interface BulkDeleteResult {
+	deletedCount: number;
+	deletedItems: BulkDeletedItemSummary[];
 }

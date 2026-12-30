@@ -1,4 +1,5 @@
 import type { Lang, PostStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { PostRepository } from './repository';
 import type { PostRecord } from './types';
 import type { CreatePostInput, UpdatePostInput } from './dto';
@@ -50,5 +51,9 @@ export class PostService {
 
 	async deletePost(postId: string, actorId: string): Promise<void> {
 		return this.postRepository.softDelete(postId, actorId);
+	}
+
+	async deletePostsBulk(postIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.postRepository.softDeleteMany(postIds, actorId);
 	}
 }

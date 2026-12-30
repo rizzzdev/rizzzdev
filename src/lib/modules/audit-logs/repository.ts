@@ -10,6 +10,10 @@ export class AuditLogRepository {
 		return this.auditLogAdapter.log(input);
 	}
 
+	logMany(inputs: CreateAuditLogInput[]): Promise<number> {
+		return this.auditLogAdapter.logMany(inputs);
+	}
+
 	listRecent(
 		limitCount?: number,
 		filterAction?: AuditAction,

@@ -76,6 +76,16 @@ export class PrismaMediaAdapter implements MediaPort {
 		return foundAsset ? toMediaAssetRecord(foundAsset) : null;
 	}
 
+	async findByIds(mediaIds: string[]): Promise<MediaAssetRecord[]> {
+		if (mediaIds.length === 0) {
+			return [];
+		}
+		const foundAssets = await prisma.mediaAsset.findMany({
+			where: { id: { in: mediaIds }, deletedAt: null }
+		});
+		return foundAssets.map(toMediaAssetRecord);
+	}
+
 	async findByUrl(url: string): Promise<MediaAssetRecord | null> {
 		const foundAsset = await prisma.mediaAsset.findFirst({
 			where: { url, deletedAt: null }
@@ -135,7 +145,35 @@ export class PrismaMediaAdapter implements MediaPort {
 		});
 	}
 
+	async softDeleteMany(mediaIds: string[], actorId: string): Promise<number> {
+		if (mediaIds.length === 0) {
+			return 0;
+		}
+		const result = await prisma.mediaAsset.updateMany({
+			where: { id: { in: mediaIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+		return result.count;
+	}
+
 	async findUsagesByUrl(url: string): Promise<MediaUsageReference[]> {
+		const usagesMap = await this.findUsagesByUrls([url]);
+		return usagesMap[url] ?? [];
+	}
+
+	async findUsagesByUrls(urls: string[]): Promise<Record<string, MediaUsageReference[]>> {
+		const uniqueUrls = Array.from(new Set(urls.filter((url) => url.length > 0)));
+		const referencesByUrl: Record<string, MediaUsageReference[]> = {};
+		for (const url of uniqueUrls) {
+			referencesByUrl[url] = [];
+		}
+		if (uniqueUrls.length === 0) {
+			return referencesByUrl;
+		}
+
 		const [activeServices, activeProjects, activePosts] = await Promise.all([
 			prisma.service.findMany({
 				where: { deletedAt: null },
@@ -151,74 +189,76 @@ export class PrismaMediaAdapter implements MediaPort {
 			})
 		]);
 
-		const references: MediaUsageReference[] = [];
+		for (const url of uniqueUrls) {
+			const references: MediaUsageReference[] = referencesByUrl[url];
 
-		for (const serviceItem of activeServices) {
-			if (serviceItem.thumbnailUrl === url) {
-				references.push({
-					entityType: 'SERVICE',
-					id: serviceItem.id,
-					slug: serviceItem.slug,
-					title: serviceItem.title,
-					lang: serviceItem.lang,
-					field: 'thumbnail'
-				});
-			} else if (galleryContainsUrl(serviceItem.gallery, url)) {
-				references.push({
-					entityType: 'SERVICE',
-					id: serviceItem.id,
-					slug: serviceItem.slug,
-					title: serviceItem.title,
-					lang: serviceItem.lang,
-					field: 'gallery'
-				});
+			for (const serviceItem of activeServices) {
+				if (serviceItem.thumbnailUrl === url) {
+					references.push({
+						entityType: 'SERVICE',
+						id: serviceItem.id,
+						slug: serviceItem.slug,
+						title: serviceItem.title,
+						lang: serviceItem.lang,
+						field: 'thumbnail'
+					});
+				} else if (galleryContainsUrl(serviceItem.gallery, url)) {
+					references.push({
+						entityType: 'SERVICE',
+						id: serviceItem.id,
+						slug: serviceItem.slug,
+						title: serviceItem.title,
+						lang: serviceItem.lang,
+						field: 'gallery'
+					});
+				}
+			}
+
+			for (const projectItem of activeProjects) {
+				if (projectItem.thumbnailUrl === url) {
+					references.push({
+						entityType: 'PROJECT',
+						id: projectItem.id,
+						slug: projectItem.slug,
+						title: projectItem.title,
+						lang: projectItem.lang,
+						field: 'thumbnail'
+					});
+				} else if (galleryContainsUrl(projectItem.gallery, url)) {
+					references.push({
+						entityType: 'PROJECT',
+						id: projectItem.id,
+						slug: projectItem.slug,
+						title: projectItem.title,
+						lang: projectItem.lang,
+						field: 'gallery'
+					});
+				}
+			}
+
+			for (const postItem of activePosts) {
+				if (postItem.thumbnailUrl === url) {
+					references.push({
+						entityType: 'POST',
+						id: postItem.id,
+						slug: postItem.slug,
+						title: postItem.title,
+						lang: postItem.lang,
+						field: 'thumbnail'
+					});
+				} else if (bodyContainsUrl(postItem.body, url)) {
+					references.push({
+						entityType: 'POST',
+						id: postItem.id,
+						slug: postItem.slug,
+						title: postItem.title,
+						lang: postItem.lang,
+						field: 'body'
+					});
+				}
 			}
 		}
 
-		for (const projectItem of activeProjects) {
-			if (projectItem.thumbnailUrl === url) {
-				references.push({
-					entityType: 'PROJECT',
-					id: projectItem.id,
-					slug: projectItem.slug,
-					title: projectItem.title,
-					lang: projectItem.lang,
-					field: 'thumbnail'
-				});
-			} else if (galleryContainsUrl(projectItem.gallery, url)) {
-				references.push({
-					entityType: 'PROJECT',
-					id: projectItem.id,
-					slug: projectItem.slug,
-					title: projectItem.title,
-					lang: projectItem.lang,
-					field: 'gallery'
-				});
-			}
-		}
-
-		for (const postItem of activePosts) {
-			if (postItem.thumbnailUrl === url) {
-				references.push({
-					entityType: 'POST',
-					id: postItem.id,
-					slug: postItem.slug,
-					title: postItem.title,
-					lang: postItem.lang,
-					field: 'thumbnail'
-				});
-			} else if (bodyContainsUrl(postItem.body, url)) {
-				references.push({
-					entityType: 'POST',
-					id: postItem.id,
-					slug: postItem.slug,
-					title: postItem.title,
-					lang: postItem.lang,
-					field: 'body'
-				});
-			}
-		}
-
-		return references;
+		return referencesByUrl;
 	}
 }

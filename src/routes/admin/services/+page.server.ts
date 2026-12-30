@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	create: async ({ request }) => {
+	create: async ({ request, locals }) => {
 		const formData = await request.formData();
 
 		const deliverablesEntries = formData.getAll('deliverables');
@@ -69,7 +69,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const primaryLanguage = validationResult.data.lang;
 			const alternateLanguage = primaryLanguage === 'EN' ? 'ID' : 'EN';
 
@@ -144,7 +144,7 @@ export const actions: Actions = {
 		}
 	},
 
-	update: async ({ request }) => {
+	update: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const serviceId = formData.get('serviceId')?.toString();
 		if (!serviceId) {
@@ -180,7 +180,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedService = await serviceService.updateService(
 				serviceId,
 				{
@@ -216,7 +216,7 @@ export const actions: Actions = {
 		}
 	},
 
-	delete: async ({ request }) => {
+	delete: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const serviceId = formData.get('serviceId')?.toString();
 		if (!serviceId) {
@@ -224,7 +224,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await serviceService.deleteService(serviceId, actorId);
 
 			await auditLogService.recordLog({

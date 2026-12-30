@@ -1,6 +1,10 @@
 import { prisma, type Lang, type Service, type Prisma } from '$lib/db';
 import type { ValueLabelPair } from '$lib/data';
-import { toGalleryMediaArray, toInputJsonGallery } from '$lib/modules/shared';
+import {
+	toGalleryMediaArray,
+	toInputJsonGallery,
+	type BulkDeleteResult
+} from '$lib/modules/shared';
 import type {
 	ServicePort,
 	ServiceRecord,
@@ -195,5 +199,38 @@ export class PrismaServiceAdapter implements ServicePort {
 				deletedBy: actorId
 			}
 		});
+	}
+
+	async softDeleteMany(serviceIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		if (serviceIds.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetRecords = await prisma.service.findMany({
+			where: { id: { in: serviceIds }, deletedAt: null },
+			select: { id: true, title: true, slug: true, lang: true }
+		});
+		if (targetRecords.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetIds = targetRecords.map((item) => item.id);
+		const updateResult = await prisma.service.updateMany({
+			where: { id: { in: targetIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+
+		return {
+			deletedCount: updateResult.count,
+			deletedItems: targetRecords.map((item) => ({
+				id: item.id,
+				label: item.title,
+				slug: item.slug,
+				lang: item.lang
+			}))
+		};
 	}
 }

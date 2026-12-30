@@ -1,16 +1,21 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
 	import type { PostRecord } from '$lib/modules/posts';
 	import { DataTable } from '$lib/components/organisms';
 	import {
+		BulkActionBar,
 		CustomSelect,
 		ImageUploadInput,
 		MarkdownArticle,
 		MediaLibraryPicker,
 		PaginationControl,
 		ValueLabelListInput,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm,
 		type ValueLabelItem
 	} from '$lib/components/molecules';
 	import type { MediaAssetWithUsage } from '$lib/modules/media';
@@ -21,7 +26,16 @@
 	} from '$lib/features/blog';
 	import { extractFirstMarkdownImageUrl } from '$lib/data';
 	import { uploadImageFile } from '$lib/features/media';
-	import { Badge, Button, FormField, Icon, Input, Spinner, Textarea } from '$lib/components/atoms';
+	import {
+		Badge,
+		Button,
+		FormField,
+		Icon,
+		Input,
+		Spinner,
+		Textarea,
+		TriStateCheckbox
+	} from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -70,6 +84,47 @@
 	const paginatedPosts = $derived(
 		data.posts.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 	);
+	const visiblePostIds = $derived(paginatedPosts.map((postItem) => postItem.id));
+
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+	let bulkFeedback = $state<{ type: 'success' | 'error'; message: string } | null>(null);
+
+	async function handleBulkDelete(): Promise<void> {
+		if (selection.count === 0) return;
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} artikel?`,
+			message: `${selection.count} artikel terpilih akan dihapus (soft delete).`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		bulkFeedback = null;
+		try {
+			const result = await executeBulkDeleteRequest('/api/admin/posts/bulk-delete', {
+				ids: selection.selectedIds
+			});
+			if (!result.ok) {
+				throw new Error(result.message || 'Gagal menghapus artikel terpilih.');
+			}
+			bulkFeedback = {
+				type: 'success',
+				message: `${result.deletedCount ?? selection.count} artikel berhasil dihapus.`
+			};
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			bulkFeedback = {
+				type: 'error',
+				message:
+					errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus artikel.'
+			};
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	const languageOptions = [
 		{ value: 'EN', label: 'English (EN)' },
@@ -354,7 +409,15 @@
 	</div>
 
 	<!-- Feedback Alert -->
-	{#if form?.errorMessage}
+	{#if bulkFeedback}
+		<div
+			class="border p-4 text-xs {bulkFeedback.type === 'error'
+				? 'border-red-500/30 bg-red-500/10 text-red-400'
+				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
+		>
+			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+		</div>
+	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
 			✕ {form.errorMessage}
 		</div>
@@ -363,6 +426,14 @@
 			✓ {form.successMessage}
 		</div>
 	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel="artikel"
+		ondelete={() => void handleBulkDelete()}
+		onclear={() => selection.clear()}
+	/>
 
 	<!-- Posts Data Table with Smart Pagination -->
 	<DataTable
@@ -373,6 +444,14 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.isAllVisibleSelected(visiblePostIds)}
+						indeterminate={selection.isSomeVisibleSelected(visiblePostIds)}
+						ariaLabel="Pilih semua artikel di halaman ini"
+						onchange={() => selection.toggleAllVisible(visiblePostIds)}
+					/>
+				</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Cover</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Bahasa</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Status</th>
@@ -388,7 +467,14 @@
 		{#snippet row(postRecord)}
 			{@const previewThumb =
 				postRecord.thumbnailUrl || extractFirstMarkdownImageUrl(postRecord.body)}
-			<tr class="transition-colors hover:bg-surface-2/50">
+			<tr class="transition-colors hover:bg-surface-2/50 {selection.has(postRecord.id) ? 'bg-surface-2/70' : ''}">
+				<td class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.has(postRecord.id)}
+						ariaLabel={`Pilih artikel ${postRecord.title}`}
+						onchange={() => selection.toggleOne(postRecord.id)}
+					/>
+				</td>
 				<td class="px-4 py-3">
 					<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
 						{#if previewThumb}
@@ -506,7 +592,10 @@
 				{totalPages}
 				totalItems={data.posts.length}
 				{pageSize}
-				onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+				onpagechange={(targetPageNumber) => {
+					currentPage = targetPageNumber;
+					selection.clear();
+				}}
 			/>
 		{/snippet}
 	</DataTable>

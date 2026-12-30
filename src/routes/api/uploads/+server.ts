@@ -42,7 +42,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		}
 
 		const uploadedResult = await fileStorageService.savePreparedWebp(preparedImage);
-		const actorId = locals.adminSession.userId;
+		const actorId = locals.adminSession.username;
 		const registeredAsset = await mediaService.registerAsset(
 			{
 				filename: uploadedResult.filename,

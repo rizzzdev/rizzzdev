@@ -1,4 +1,5 @@
 import type { Lang } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	ProjectPort,
 	ProjectRecord,
@@ -308,5 +309,24 @@ export class InMemoryProjectAdapter implements ProjectPort {
 				deletedBy: actorId
 			};
 		}
+	}
+
+	async softDeleteMany(projectIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		const idSet = new Set(projectIds);
+		const now = new Date();
+		const deletedItems: BulkDeleteResult['deletedItems'] = [];
+		this.records = this.records.map((recordItem) => {
+			if (recordItem.deletedAt === null && idSet.has(recordItem.id)) {
+				deletedItems.push({
+					id: recordItem.id,
+					label: recordItem.title,
+					slug: recordItem.slug,
+					lang: recordItem.lang
+				});
+				return { ...recordItem, deletedAt: now, deletedBy: actorId };
+			}
+			return recordItem;
+		});
+		return { deletedCount: deletedItems.length, deletedItems };
 	}
 }

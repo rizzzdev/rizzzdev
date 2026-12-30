@@ -1,4 +1,5 @@
 import type { Lang, PostStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { PostPort, PostRecord, CreatePostInput, UpdatePostInput } from '$lib/modules/posts';
 
 export class InMemoryPostAdapter implements PostPort {
@@ -227,5 +228,24 @@ export class InMemoryPostAdapter implements PostPort {
 				deletedBy: actorId
 			};
 		}
+	}
+
+	async softDeleteMany(postIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		const idSet = new Set(postIds);
+		const now = new Date();
+		const deletedItems: BulkDeleteResult['deletedItems'] = [];
+		this.records = this.records.map((recordItem) => {
+			if (recordItem.deletedAt === null && idSet.has(recordItem.id)) {
+				deletedItems.push({
+					id: recordItem.id,
+					label: recordItem.title,
+					slug: recordItem.slug,
+					lang: recordItem.lang
+				});
+				return { ...recordItem, deletedAt: now, deletedBy: actorId };
+			}
+			return recordItem;
+		});
+		return { deletedCount: deletedItems.length, deletedItems };
 	}
 }

@@ -29,7 +29,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 		const updatedAsset = await mediaService.updateAssetMetadata(
 			mediaId,
 			validationResult.data,
-			locals.adminSession.userId
+			locals.adminSession.username
 		);
 
 		await auditLogService.recordLog({
@@ -37,7 +37,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 			entityType: 'MEDIA',
 			entityId: mediaId,
 			lang: 'EN',
-			actorId: locals.adminSession.userId,
+			actorId: locals.adminSession.username,
 			payload: { ...validationResult.data }
 		});
 
@@ -64,7 +64,7 @@ export const DELETE: RequestHandler = async ({ params, url, locals }) => {
 	try {
 		const { deletedAsset, usages } = await mediaService.deleteAsset(
 			mediaId,
-			locals.adminSession.userId,
+			locals.adminSession.username,
 			forceDelete
 		);
 
@@ -75,7 +75,7 @@ export const DELETE: RequestHandler = async ({ params, url, locals }) => {
 			entityType: 'MEDIA',
 			entityId: mediaId,
 			lang: 'EN',
-			actorId: locals.adminSession.userId,
+			actorId: locals.adminSession.username,
 			payload: {
 				url: deletedAsset.url,
 				filename: deletedAsset.filename,

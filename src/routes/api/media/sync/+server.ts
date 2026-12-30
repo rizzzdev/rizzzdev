@@ -10,7 +10,7 @@ export const POST: RequestHandler = async ({ locals }) => {
 	const storedImages = await fileStorageService.inspectStoredImages();
 	const syncResult = await mediaService.syncStoredImages(
 		storedImages,
-		locals.adminSession.userId
+		locals.adminSession.username
 	);
 
 	if (syncResult.importedCount > 0) {
@@ -19,7 +19,7 @@ export const POST: RequestHandler = async ({ locals }) => {
 			entityType: 'MEDIA',
 			entityId: 'sync-uploads',
 			lang: 'EN',
-			actorId: locals.adminSession.userId,
+			actorId: locals.adminSession.username,
 			payload: {
 				importedCount: syncResult.importedCount,
 				urls: syncResult.assets.map((assetItem) => assetItem.url)

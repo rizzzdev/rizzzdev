@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
+	import type { AuditLogRecord } from '$lib/modules/audit-logs';
 	import { DataTable } from '$lib/components/organisms';
-	import { PaginationControl } from '$lib/components/molecules';
-	import { Badge } from '$lib/components/atoms';
+	import { JsonPayloadModal, PaginationControl } from '$lib/components/molecules';
+	import { Badge, Button, Icon } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -12,6 +13,7 @@
 
 	let { data }: PageProperties = $props();
 
+	let selectedAuditPayload = $state<AuditLogRecord | null>(null);
 	let currentPage = $state(1);
 	const pageSize = 12;
 	const totalPages = $derived(Math.max(1, Math.ceil(data.auditLogs.length / pageSize)));
@@ -80,10 +82,11 @@
 		{#snippet header()}
 			<tr>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Waktu Kejadian</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Aksi</th>
+				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Aktivitas</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Tipe Entitas</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Pelaku (Actor)</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Payload Ringkas</th>
+				<th class="px-4 py-3 text-right text-xs font-semibold uppercase text-ink-mute">Aksi</th>
 			</tr>
 		{/snippet}
 
@@ -99,7 +102,9 @@
 							? 'border-emerald-500/50 text-emerald-400'
 							: auditRecord.action === 'UPDATE'
 								? 'border-sky-500/50 text-sky-400'
-								: 'border-red-500/50 text-red-400'}"
+								: auditRecord.action === 'UPLOAD'
+									? 'border-amber-500/50 text-amber-300'
+									: 'border-red-500/50 text-red-400'}"
 					>
 						{auditRecord.action}
 					</Badge>
@@ -110,6 +115,17 @@
 				<td class="px-4 py-3 font-mono text-xs text-ink-mute">{auditRecord.actorId}</td>
 				<td class="max-w-md truncate px-4 py-3 font-mono text-xs text-ink-mute">
 					{JSON.stringify(auditRecord.payload)}
+				</td>
+				<td class="px-4 py-3 text-right">
+					<Button
+						type="button"
+						variant="outline"
+						onclick={() => (selectedAuditPayload = auditRecord)}
+						class="h-7 px-2.5 text-xs"
+					>
+						<Icon name="data_object" size={14} class="mr-1" />
+						<span>Lihat Payload</span>
+					</Button>
 				</td>
 			</tr>
 		{/snippet}
@@ -125,3 +141,8 @@
 		{/snippet}
 	</DataTable>
 </div>
+
+<JsonPayloadModal
+	auditRecord={selectedAuditPayload}
+	onclose={() => (selectedAuditPayload = null)}
+/>

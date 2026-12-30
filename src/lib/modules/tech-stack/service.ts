@@ -1,3 +1,4 @@
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { TechStackRepository } from './repository';
 import type { CreateTechStackInput, UpdateTechStackInput } from './dto';
 import type { TechStackRecord } from './types';
@@ -31,5 +32,9 @@ export class TechStackService {
 
 	deleteTechStack(techStackId: string, actorId: string): Promise<void> {
 		return this.techStackRepository.softDelete(techStackId, actorId);
+	}
+
+	deleteTechStacksBulk(techStackIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.techStackRepository.softDeleteMany(techStackIds, actorId);
 	}
 }

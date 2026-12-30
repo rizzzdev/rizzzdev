@@ -1,3 +1,4 @@
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { ProjectCategoryRecord } from './types';
 import type { CreateProjectCategoryInput, UpdateProjectCategoryInput } from './dto';
 
@@ -11,4 +12,5 @@ export interface ProjectCategoryPort {
 		actorId: string
 	): Promise<ProjectCategoryRecord>;
 	softDelete(projectCategoryId: string, actorId: string): Promise<void>;
+	softDeleteMany(projectCategoryIds: string[], actorId: string): Promise<BulkDeleteResult>;
 }

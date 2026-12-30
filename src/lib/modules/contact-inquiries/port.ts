@@ -1,4 +1,5 @@
 import type { InquiryStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { ContactInquiryRecord } from './types';
 import type { CreateContactInquiryInput, UpdateInquiryStatusInput } from './dto';
 
@@ -13,4 +14,5 @@ export interface ContactInquiryPort {
 		actorId: string
 	): Promise<ContactInquiryRecord>;
 	softDelete(inquiryId: string, actorId: string): Promise<void>;
+	softDeleteMany(inquiryIds: string[], actorId: string): Promise<BulkDeleteResult>;
 }

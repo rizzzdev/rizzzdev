@@ -1,4 +1,5 @@
 import type { Lang, PostStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { PostPort } from './port';
 import type { PostRecord } from './types';
 import type { CreatePostInput, UpdatePostInput } from './dto';
@@ -32,5 +33,9 @@ export class PostRepository {
 
 	softDelete(postId: string, actorId: string): Promise<void> {
 		return this.postAdapter.softDelete(postId, actorId);
+	}
+
+	softDeleteMany(postIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.postAdapter.softDeleteMany(postIds, actorId);
 	}
 }

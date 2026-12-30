@@ -1,11 +1,18 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
 	import type { ContactInquiryRecord } from '$lib/modules/contact-inquiries';
 	import { DataTable } from '$lib/components/organisms';
-	import { PaginationControl } from '$lib/components/molecules';
-	import { Badge, Button, Icon, Spinner } from '$lib/components/atoms';
+	import {
+		BulkActionBar,
+		PaginationControl,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm
+	} from '$lib/components/molecules';
+	import { Badge, Button, Icon, TriStateCheckbox } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -24,6 +31,46 @@
 	const paginatedInquiries = $derived(
 		data.inquiries.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 	);
+	const visibleInquiryIds = $derived(paginatedInquiries.map((inquiryItem) => inquiryItem.id));
+
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+	let bulkFeedback = $state<{ type: 'success' | 'error'; message: string } | null>(null);
+
+	async function handleBulkDelete(): Promise<void> {
+		if (selection.count === 0) return;
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} pesan inquiry?`,
+			message: `${selection.count} pesan terpilih akan dihapus (soft delete).`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		bulkFeedback = null;
+		try {
+			const result = await executeBulkDeleteRequest('/api/admin/inquiries/bulk-delete', {
+				ids: selection.selectedIds
+			});
+			if (!result.ok) {
+				throw new Error(result.message || 'Gagal menghapus pesan terpilih.');
+			}
+			bulkFeedback = {
+				type: 'success',
+				message: `${result.deletedCount ?? selection.count} pesan berhasil dihapus.`
+			};
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			bulkFeedback = {
+				type: 'error',
+				message: errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus pesan.'
+			};
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	function openDetailModal(inquiryItem: ContactInquiryRecord): void {
 		selectedInquiry = inquiryItem;
@@ -85,7 +132,15 @@
 	</div>
 
 	<!-- Feedback Alert -->
-	{#if form?.errorMessage}
+	{#if bulkFeedback}
+		<div
+			class="border p-4 text-xs {bulkFeedback.type === 'error'
+				? 'border-red-500/30 bg-red-500/10 text-red-400'
+				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
+		>
+			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+		</div>
+	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
 			✕ {form.errorMessage}
 		</div>
@@ -94,6 +149,14 @@
 			✓ {form.successMessage}
 		</div>
 	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel="pesan"
+		ondelete={() => void handleBulkDelete()}
+		onclear={() => selection.clear()}
+	/>
 
 	<!-- Inquiries Data Table with Smart Pagination -->
 	<DataTable
@@ -104,6 +167,14 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.isAllVisibleSelected(visibleInquiryIds)}
+						indeterminate={selection.isSomeVisibleSelected(visibleInquiryIds)}
+						ariaLabel="Pilih semua pesan di halaman ini"
+						onchange={() => selection.toggleAllVisible(visibleInquiryIds)}
+					/>
+				</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Status</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Pengirim</th>
 				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Subjek & Pesan</th>
@@ -113,7 +184,14 @@
 		{/snippet}
 
 		{#snippet row(inquiryRecord)}
-			<tr class="transition-colors hover:bg-surface-2/50">
+			<tr class="transition-colors hover:bg-surface-2/50 {selection.has(inquiryRecord.id) ? 'bg-surface-2/70' : ''}">
+				<td class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.has(inquiryRecord.id)}
+						ariaLabel={`Pilih pesan dari ${inquiryRecord.name}`}
+						onchange={() => selection.toggleOne(inquiryRecord.id)}
+					/>
+				</td>
 				<td class="px-4 py-3">
 					{#if inquiryRecord.status === 'NEW'}
 						<Badge variant="solid" class="bg-blue-500/20 text-[10px] text-blue-300">BARU</Badge>
@@ -185,7 +263,10 @@
 				{totalPages}
 				totalItems={data.inquiries.length}
 				{pageSize}
-				onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+				onpagechange={(targetPageNumber) => {
+					currentPage = targetPageNumber;
+					selection.clear();
+				}}
 			/>
 		{/snippet}
 	</DataTable>

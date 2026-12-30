@@ -4,6 +4,7 @@ import type { CreateAuditLogInput } from './dto';
 
 export interface AuditLogPort {
 	log(input: CreateAuditLogInput): Promise<AuditLogRecord>;
+	logMany(inputs: CreateAuditLogInput[]): Promise<number>;
 	listRecent(
 		limitCount?: number,
 		filterAction?: AuditAction,

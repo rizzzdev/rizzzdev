@@ -1,6 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { techStackService, postCategoryService, projectCategoryService } from '$lib/container';
+import {
+	auditLogService,
+	techStackService,
+	postCategoryService,
+	projectCategoryService
+} from '$lib/container';
 
 export const load: PageServerLoad = async () => {
 	const activeTechStacks = await techStackService.listActive();
@@ -15,7 +20,7 @@ export const load: PageServerLoad = async () => {
 };
 
 export const actions: Actions = {
-	createTechStack: async ({ request }) => {
+	createTechStack: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const slugValue = (formData.get('slug') ?? '').toString().trim();
 		const nameValue = (formData.get('name') ?? '').toString().trim();
@@ -27,11 +32,19 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await techStackService.createTechStack(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const created = await techStackService.createTechStack(
 				{ slug: slugValue, name: nameValue, role: roleValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'CREATE',
+				entityType: 'TECH_STACK',
+				entityId: created.id,
+				lang: 'EN',
+				actorId,
+				payload: { slug: created.slug, name: created.name, role: created.role }
+			});
 			return { successMessage: 'Tech Stack berhasil ditambahkan.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -40,7 +53,7 @@ export const actions: Actions = {
 		}
 	},
 
-	updateTechStack: async ({ request }) => {
+	updateTechStack: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const techStackId = formData.get('techStackId')?.toString();
 		if (!techStackId) {
@@ -57,12 +70,20 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await techStackService.updateTechStack(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const updated = await techStackService.updateTechStack(
 				techStackId,
 				{ slug: slugValue, name: nameValue, role: roleValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'UPDATE',
+				entityType: 'TECH_STACK',
+				entityId: techStackId,
+				lang: 'EN',
+				actorId,
+				payload: { slug: updated.slug, name: updated.name, role: updated.role }
+			});
 			return { successMessage: `Tech Stack "${nameValue}" berhasil diperbarui.` };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -71,7 +92,7 @@ export const actions: Actions = {
 		}
 	},
 
-	deleteTechStack: async ({ request }) => {
+	deleteTechStack: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const techStackId = formData.get('techStackId')?.toString();
 		if (!techStackId) {
@@ -79,8 +100,16 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await techStackService.deleteTechStack(techStackId, actorId);
+			await auditLogService.recordLog({
+				action: 'DELETE',
+				entityType: 'TECH_STACK',
+				entityId: techStackId,
+				lang: 'EN',
+				actorId,
+				payload: { techStackId }
+			});
 			return { successMessage: 'Tech Stack berhasil dihapus.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -89,7 +118,7 @@ export const actions: Actions = {
 		}
 	},
 
-	createPostCategory: async ({ request }) => {
+	createPostCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const slugValue = (formData.get('slug') ?? '').toString().trim();
 		const nameValue = (formData.get('name') ?? '').toString().trim();
@@ -100,11 +129,19 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await postCategoryService.createCategory(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const created = await postCategoryService.createCategory(
 				{ slug: slugValue, name: nameValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'CREATE',
+				entityType: 'POST_CATEGORY',
+				entityId: created.id,
+				lang: 'EN',
+				actorId,
+				payload: { slug: created.slug, name: created.name }
+			});
 			return { successMessage: 'Kategori Post berhasil ditambahkan.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -113,7 +150,7 @@ export const actions: Actions = {
 		}
 	},
 
-	updatePostCategory: async ({ request }) => {
+	updatePostCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const postCategoryId = formData.get('postCategoryId')?.toString();
 		if (!postCategoryId) {
@@ -129,12 +166,20 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await postCategoryService.updatePostCategory(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const updated = await postCategoryService.updatePostCategory(
 				postCategoryId,
 				{ slug: slugValue, name: nameValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'UPDATE',
+				entityType: 'POST_CATEGORY',
+				entityId: postCategoryId,
+				lang: 'EN',
+				actorId,
+				payload: { slug: updated.slug, name: updated.name }
+			});
 			return { successMessage: `Kategori Post "${nameValue}" berhasil diperbarui.` };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -143,7 +188,7 @@ export const actions: Actions = {
 		}
 	},
 
-	deletePostCategory: async ({ request }) => {
+	deletePostCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const postCategoryId = formData.get('postCategoryId')?.toString();
 		if (!postCategoryId) {
@@ -151,8 +196,16 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await postCategoryService.deleteCategory(postCategoryId, actorId);
+			await auditLogService.recordLog({
+				action: 'DELETE',
+				entityType: 'POST_CATEGORY',
+				entityId: postCategoryId,
+				lang: 'EN',
+				actorId,
+				payload: { postCategoryId }
+			});
 			return { successMessage: 'Kategori Post berhasil dihapus.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -161,7 +214,7 @@ export const actions: Actions = {
 		}
 	},
 
-	createProjectCategory: async ({ request }) => {
+	createProjectCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const slugValue = (formData.get('slug') ?? '').toString().trim();
 		const nameValue = (formData.get('name') ?? '').toString().trim();
@@ -172,11 +225,19 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await projectCategoryService.createCategory(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const created = await projectCategoryService.createCategory(
 				{ slug: slugValue, name: nameValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'CREATE',
+				entityType: 'PROJECT_CATEGORY',
+				entityId: created.id,
+				lang: 'EN',
+				actorId,
+				payload: { slug: created.slug, name: created.name }
+			});
 			return { successMessage: 'Kategori Project berhasil ditambahkan.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -187,7 +248,7 @@ export const actions: Actions = {
 		}
 	},
 
-	updateProjectCategory: async ({ request }) => {
+	updateProjectCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const projectCategoryId = formData.get('projectCategoryId')?.toString();
 		if (!projectCategoryId) {
@@ -203,12 +264,20 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
-			await projectCategoryService.updateProjectCategory(
+			const actorId = locals.adminSession?.username ?? 'admin';
+			const updated = await projectCategoryService.updateProjectCategory(
 				projectCategoryId,
 				{ slug: slugValue, name: nameValue, sortOrder: sortOrderValue },
 				actorId
 			);
+			await auditLogService.recordLog({
+				action: 'UPDATE',
+				entityType: 'PROJECT_CATEGORY',
+				entityId: projectCategoryId,
+				lang: 'EN',
+				actorId,
+				payload: { slug: updated.slug, name: updated.name }
+			});
 			return { successMessage: `Kategori Project "${nameValue}" berhasil diperbarui.` };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
@@ -219,7 +288,7 @@ export const actions: Actions = {
 		}
 	},
 
-	deleteProjectCategory: async ({ request }) => {
+	deleteProjectCategory: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const projectCategoryId = formData.get('projectCategoryId')?.toString();
 		if (!projectCategoryId) {
@@ -227,8 +296,16 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await projectCategoryService.deleteCategory(projectCategoryId, actorId);
+			await auditLogService.recordLog({
+				action: 'DELETE',
+				entityType: 'PROJECT_CATEGORY',
+				entityId: projectCategoryId,
+				lang: 'EN',
+				actorId,
+				payload: { projectCategoryId }
+			});
 			return { successMessage: 'Kategori Project berhasil dihapus.' };
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =

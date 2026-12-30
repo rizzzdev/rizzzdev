@@ -1,3 +1,4 @@
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { TechStackRecord } from './types';
 import type { CreateTechStackInput, UpdateTechStackInput } from './dto';
 
@@ -11,4 +12,5 @@ export interface TechStackPort {
 		actorId: string
 	): Promise<TechStackRecord>;
 	softDelete(techStackId: string, actorId: string): Promise<void>;
+	softDeleteMany(techStackIds: string[], actorId: string): Promise<BulkDeleteResult>;
 }

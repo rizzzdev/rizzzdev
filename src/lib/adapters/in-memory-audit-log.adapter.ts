@@ -52,6 +52,13 @@ export class InMemoryAuditLogAdapter implements AuditLogPort {
 		return createdRecord;
 	}
 
+	async logMany(inputs: CreateAuditLogInput[]): Promise<number> {
+		for (const input of inputs) {
+			await this.log(input);
+		}
+		return inputs.length;
+	}
+
 	async listRecent(
 		limitCount = 50,
 		filterAction?: AuditAction,

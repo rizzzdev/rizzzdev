@@ -1,4 +1,5 @@
 import { prisma, type ContactInquiry, type InquiryStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	ContactInquiryPort,
 	ContactInquiryRecord,
@@ -107,5 +108,37 @@ export class PrismaContactInquiryAdapter implements ContactInquiryPort {
 				deletedBy: actorId
 			}
 		});
+	}
+
+	async softDeleteMany(inquiryIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		if (inquiryIds.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetRecords = await prisma.contactInquiry.findMany({
+			where: { id: { in: inquiryIds }, deletedAt: null },
+			select: { id: true, subject: true, email: true, lang: true }
+		});
+		if (targetRecords.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetIds = targetRecords.map((item) => item.id);
+		const updateResult = await prisma.contactInquiry.updateMany({
+			where: { id: { in: targetIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+
+		return {
+			deletedCount: updateResult.count,
+			deletedItems: targetRecords.map((item) => ({
+				id: item.id,
+				label: `${item.subject} (${item.email})`,
+				lang: item.lang
+			}))
+		};
 	}
 }

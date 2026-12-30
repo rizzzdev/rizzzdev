@@ -7,7 +7,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	const storedImages = await fileStorageService.inspectStoredImages();
 	await mediaService.syncStoredImages(
 		storedImages,
-		locals.adminSession?.userId ?? 'system-sync'
+		locals.adminSession?.username ?? 'system-sync'
 	);
 
 	const rawUsage = url.searchParams.get('usage')?.toUpperCase();

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ActionData, PageData } from './$types';
 	import type { GalleryMediaItem } from '$lib/data';
@@ -7,15 +8,28 @@
 	import { AdminProjectImportModal } from '$lib/components/admin';
 	import { DataTable } from '$lib/components/organisms';
 	import {
+		BulkActionBar,
 		CustomSelect,
 		GalleryUploadInput,
 		ImageUploadInput,
 		PaginationControl,
 		StringListInput,
 		ValueLabelListInput,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm,
 		type ValueLabelItem
 	} from '$lib/components/molecules';
-	import { Badge, Button, FormField, Icon, Input, Spinner, Textarea } from '$lib/components/atoms';
+	import {
+		Badge,
+		Button,
+		FormField,
+		Icon,
+		Input,
+		Spinner,
+		Textarea,
+		TriStateCheckbox
+	} from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -55,6 +69,47 @@
 	const paginatedProjects = $derived(
 		data.projects.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 	);
+	const visibleProjectIds = $derived(paginatedProjects.map((projectItem) => projectItem.id));
+
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+	let bulkFeedback = $state<{ type: 'success' | 'error'; message: string } | null>(null);
+
+	async function handleBulkDelete(): Promise<void> {
+		if (selection.count === 0) return;
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} proyek?`,
+			message: `${selection.count} proyek terpilih akan dihapus (soft delete).`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		bulkFeedback = null;
+		try {
+			const result = await executeBulkDeleteRequest('/api/admin/projects/bulk-delete', {
+				ids: selection.selectedIds
+			});
+			if (!result.ok) {
+				throw new Error(result.message || 'Gagal menghapus proyek terpilih.');
+			}
+			bulkFeedback = {
+				type: 'success',
+				message: `${result.deletedCount ?? selection.count} proyek berhasil dihapus.`
+			};
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			bulkFeedback = {
+				type: 'error',
+				message:
+					errorInstance instanceof Error ? errorInstance.message : 'Gagal menghapus proyek.'
+			};
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	const languageOptions = [
 		{ value: 'EN', label: 'English (EN)' },
@@ -215,7 +270,15 @@
 	</div>
 
 	<!-- Feedback Alert -->
-	{#if form?.errorMessage}
+	{#if bulkFeedback}
+		<div
+			class="border p-4 text-xs {bulkFeedback.type === 'error'
+				? 'border-red-500/30 bg-red-500/10 text-red-400'
+				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
+		>
+			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+		</div>
+	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
 			✕ {form.errorMessage}
 		</div>
@@ -224,6 +287,14 @@
 			✓ {form.successMessage}
 		</div>
 	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel="proyek"
+		ondelete={() => void handleBulkDelete()}
+		onclear={() => selection.clear()}
+	/>
 
 	<!-- Projects Data Table with Smart Pagination -->
 	<DataTable
@@ -234,6 +305,14 @@
 	>
 		{#snippet header()}
 			<tr>
+				<th class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.isAllVisibleSelected(visibleProjectIds)}
+						indeterminate={selection.isSomeVisibleSelected(visibleProjectIds)}
+						ariaLabel="Pilih semua proyek di halaman ini"
+						onchange={() => selection.toggleAllVisible(visibleProjectIds)}
+					/>
+				</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Media</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Bahasa</th>
 				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Tahun</th>
@@ -248,7 +327,14 @@
 
 		{#snippet row(projectRecord)}
 			{@const previewThumb = projectRecord.thumbnailUrl || projectRecord.gallery[0]?.url || ''}
-			<tr class="transition-colors hover:bg-surface-2/50">
+			<tr class="transition-colors hover:bg-surface-2/50 {selection.has(projectRecord.id) ? 'bg-surface-2/70' : ''}">
+				<td class="w-10 px-4 py-3">
+					<TriStateCheckbox
+						checked={selection.has(projectRecord.id)}
+						ariaLabel={`Pilih proyek ${projectRecord.title}`}
+						onchange={() => selection.toggleOne(projectRecord.id)}
+					/>
+				</td>
 				<td class="px-4 py-3">
 					<div class="flex items-center gap-2">
 						<div class="h-9 w-14 overflow-hidden border border-line bg-surface-2">
@@ -379,7 +465,10 @@
 				{totalPages}
 				totalItems={data.projects.length}
 				{pageSize}
-				onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+				onpagechange={(targetPageNumber) => {
+					currentPage = targetPageNumber;
+					selection.clear();
+				}}
 			/>
 		{/snippet}
 	</DataTable>

@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	updateStatus: async ({ request }) => {
+	updateStatus: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const inquiryId = formData.get('inquiryId')?.toString();
 		const statusValue = formData.get('status')?.toString() as InquiryStatus | undefined;
@@ -35,7 +35,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedInquiry = await contactInquiryService.updateInquiryStatus(
 				inquiryId,
 				{ status: statusValue },
@@ -44,7 +44,7 @@ export const actions: Actions = {
 
 			await auditLogService.recordLog({
 				action: 'UPDATE',
-				entityType: 'CONTENT',
+				entityType: 'INQUIRY',
 				entityId: inquiryId,
 				actorId,
 				payload: { status: updatedInquiry.status }
@@ -60,7 +60,7 @@ export const actions: Actions = {
 		}
 	},
 
-	delete: async ({ request }) => {
+	delete: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const inquiryId = formData.get('inquiryId')?.toString();
 		if (!inquiryId) {
@@ -68,12 +68,12 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await contactInquiryService.deleteInquiry(inquiryId, actorId);
 
 			await auditLogService.recordLog({
 				action: 'DELETE',
-				entityType: 'CONTENT',
+				entityType: 'INQUIRY',
 				entityId: inquiryId,
 				actorId,
 				payload: { inquiryId }

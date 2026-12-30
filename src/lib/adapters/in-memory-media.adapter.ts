@@ -43,6 +43,11 @@ export class InMemoryMediaAdapter implements MediaPort {
 		return foundAsset ?? null;
 	}
 
+	async findByIds(mediaIds: string[]): Promise<MediaAssetRecord[]> {
+		const idSet = new Set(mediaIds);
+		return this.records.filter((assetItem) => assetItem.deletedAt === null && idSet.has(assetItem.id));
+	}
+
 	async findByUrl(url: string): Promise<MediaAssetRecord | null> {
 		const foundAsset = this.records.find(
 			(assetItem) => assetItem.url === url && assetItem.deletedAt === null
@@ -118,10 +123,32 @@ export class InMemoryMediaAdapter implements MediaPort {
 		}
 	}
 
+	async softDeleteMany(mediaIds: string[], actorId: string): Promise<number> {
+		const idSet = new Set(mediaIds);
+		const now = new Date();
+		let deletedCount = 0;
+		this.records = this.records.map((assetItem) => {
+			if (assetItem.deletedAt === null && idSet.has(assetItem.id)) {
+				deletedCount += 1;
+				return { ...assetItem, deletedAt: now, deletedBy: actorId };
+			}
+			return assetItem;
+		});
+		return deletedCount;
+	}
+
 	async findUsagesByUrl(url: string): Promise<MediaUsageReference[]> {
 		if (this.usageResolver) {
 			return this.usageResolver(url);
 		}
 		return [];
+	}
+
+	async findUsagesByUrls(urls: string[]): Promise<Record<string, MediaUsageReference[]>> {
+		const result: Record<string, MediaUsageReference[]> = {};
+		for (const url of urls) {
+			result[url] = this.usageResolver ? await this.usageResolver(url) : [];
+		}
+		return result;
 	}
 }

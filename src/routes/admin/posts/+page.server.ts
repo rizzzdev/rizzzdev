@@ -61,7 +61,7 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	create: async ({ request }) => {
+	create: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const rawInput = extractPostFormInput(formData);
 
@@ -73,7 +73,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const primaryLanguage = validationResult.data.lang;
 			const alternateLanguage = primaryLanguage === 'EN' ? 'ID' : 'EN';
 
@@ -153,7 +153,7 @@ export const actions: Actions = {
 		}
 	},
 
-	update: async ({ request }) => {
+	update: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const postId = formData.get('postId')?.toString();
 		if (!postId) {
@@ -173,7 +173,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedPost = await postService.updatePost(
 				postId,
 				{
@@ -213,7 +213,7 @@ export const actions: Actions = {
 		}
 	},
 
-	toggleStatus: async ({ request }) => {
+	toggleStatus: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const postId = formData.get('postId')?.toString();
 		if (!postId) {
@@ -221,7 +221,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedPost = await postService.togglePostStatus(postId, actorId);
 
 			await auditLogService.recordLog({
@@ -246,7 +246,7 @@ export const actions: Actions = {
 		}
 	},
 
-	delete: async ({ request }) => {
+	delete: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const postId = formData.get('postId')?.toString();
 		if (!postId) {
@@ -254,7 +254,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await postService.deletePost(postId, actorId);
 
 			await auditLogService.recordLog({

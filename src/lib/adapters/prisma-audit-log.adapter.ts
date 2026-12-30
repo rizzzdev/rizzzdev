@@ -37,6 +37,23 @@ export class PrismaAuditLogAdapter implements AuditLogPort {
 		return toAuditLogRecord(createdAuditLog);
 	}
 
+	async logMany(auditLogInputs: CreateAuditLogInput[]): Promise<number> {
+		if (auditLogInputs.length === 0) {
+			return 0;
+		}
+		const result = await prisma.auditLog.createMany({
+			data: auditLogInputs.map((auditLogInput) => ({
+				action: auditLogInput.action,
+				entityType: auditLogInput.entityType,
+				entityId: auditLogInput.entityId ?? '',
+				lang: auditLogInput.lang ?? 'EN',
+				actorId: auditLogInput.actorId ?? '',
+				payload: (auditLogInput.payload ?? {}) as import('$lib/db').Prisma.InputJsonValue
+			}))
+		});
+		return result.count;
+	}
+
 	async listRecent(
 		limitCount = 50,
 		filterAction?: AuditAction,
@@ -53,6 +70,31 @@ export class PrismaAuditLogAdapter implements AuditLogPort {
 			orderBy: { createdAt: 'desc' }
 		});
 
-		return auditLogEntities.map(toAuditLogRecord);
+		const rawActorIds = Array.from(
+			new Set(
+				auditLogEntities
+					.map((entity) => entity.actorId)
+					.filter((actorId) => actorId.length > 0)
+			)
+		);
+
+		const actorUsernameById = new Map<string, string>();
+		if (rawActorIds.length > 0) {
+			const matchedUsers = await prisma.user.findMany({
+				where: { id: { in: rawActorIds } },
+				select: { id: true, username: true }
+			});
+			for (const matchedUser of matchedUsers) {
+				actorUsernameById.set(matchedUser.id, matchedUser.username);
+			}
+		}
+
+		return auditLogEntities.map((entity) => {
+			const record = toAuditLogRecord(entity);
+			return {
+				...record,
+				actorId: actorUsernameById.get(record.actorId) ?? record.actorId
+			};
+		});
 	}
 }

@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	create: async ({ request }) => {
+	create: async ({ request, locals }) => {
 		const formData = await request.formData();
 
 		const solutionEntries = formData.getAll('solution');
@@ -100,7 +100,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const primaryLanguage = validationResult.data.lang;
 			const alternateLanguage = primaryLanguage === 'EN' ? 'ID' : 'EN';
 
@@ -189,7 +189,7 @@ export const actions: Actions = {
 		}
 	},
 
-	update: async ({ request }) => {
+	update: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const projectId = formData.get('projectId')?.toString();
 		if (!projectId) {
@@ -228,7 +228,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedProject = await projectService.updateProject(
 				projectId,
 				{
@@ -269,7 +269,7 @@ export const actions: Actions = {
 		}
 	},
 
-	importJson: async ({ request }) => {
+	importJson: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const rawJsonText = formData.get('documentJson')?.toString().trim() ?? '';
 		if (!rawJsonText) {
@@ -311,7 +311,7 @@ export const actions: Actions = {
 					conflictMode,
 					preserveMedia,
 					autoRegisterMasterData,
-					actorId: 'admin'
+					actorId: locals.adminSession?.username ?? 'admin'
 				}
 			);
 
@@ -334,7 +334,7 @@ export const actions: Actions = {
 		}
 	},
 
-	toggleSelected: async ({ request }) => {
+	toggleSelected: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const projectId = formData.get('projectId')?.toString();
 		if (!projectId) {
@@ -342,7 +342,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			const updatedProject = await projectService.toggleSelected(projectId, actorId);
 
 			await auditLogService.recordLog({
@@ -368,7 +368,7 @@ export const actions: Actions = {
 		}
 	},
 
-	delete: async ({ request }) => {
+	delete: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const projectId = formData.get('projectId')?.toString();
 		if (!projectId) {
@@ -376,7 +376,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const actorId = 'admin';
+			const actorId = locals.adminSession?.username ?? 'admin';
 			await projectService.deleteProject(projectId, actorId);
 
 			await auditLogService.recordLog({

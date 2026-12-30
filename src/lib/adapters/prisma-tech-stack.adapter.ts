@@ -1,4 +1,5 @@
 import { prisma, type TechStack } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	TechStackPort,
 	TechStackRecord,
@@ -90,5 +91,37 @@ export class PrismaTechStackAdapter implements TechStackPort {
 				deletedBy: actorId
 			}
 		});
+	}
+
+	async softDeleteMany(techStackIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		if (techStackIds.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetRecords = await prisma.techStack.findMany({
+			where: { id: { in: techStackIds }, deletedAt: null },
+			select: { id: true, name: true, slug: true }
+		});
+		if (targetRecords.length === 0) {
+			return { deletedCount: 0, deletedItems: [] };
+		}
+
+		const targetIds = targetRecords.map((item) => item.id);
+		const updateResult = await prisma.techStack.updateMany({
+			where: { id: { in: targetIds }, deletedAt: null },
+			data: {
+				deletedAt: new Date(),
+				deletedBy: actorId
+			}
+		});
+
+		return {
+			deletedCount: updateResult.count,
+			deletedItems: targetRecords.map((item) => ({
+				id: item.id,
+				label: item.name,
+				slug: item.slug
+			}))
+		};
 	}
 }

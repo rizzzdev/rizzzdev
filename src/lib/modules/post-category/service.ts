@@ -1,3 +1,4 @@
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type { PostCategoryRepository } from './repository';
 import type { CreatePostCategoryInput, UpdatePostCategoryInput } from './dto';
 import type { PostCategoryRecord } from './types';
@@ -35,5 +36,9 @@ export class PostCategoryService {
 
 	deleteCategory(postCategoryId: string, actorId: string): Promise<void> {
 		return this.postCategoryRepository.softDelete(postCategoryId, actorId);
+	}
+
+	deleteCategoriesBulk(postCategoryIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		return this.postCategoryRepository.softDeleteMany(postCategoryIds, actorId);
 	}
 }

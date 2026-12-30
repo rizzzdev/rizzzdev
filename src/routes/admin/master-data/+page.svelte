@@ -1,9 +1,24 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import type { ActionData, PageData } from './$types';
 	import { DataTable } from '$lib/components/organisms';
-	import { PaginationControl } from '$lib/components/molecules';
-	import { Badge, Button, FormField, Icon, Input, Spinner } from '$lib/components/atoms';
+	import {
+		BulkActionBar,
+		PaginationControl,
+		createBulkSelection,
+		executeBulkDeleteRequest,
+		requestConfirm
+	} from '$lib/components/molecules';
+	import {
+		Badge,
+		Button,
+		FormField,
+		Icon,
+		Input,
+		Spinner,
+		TriStateCheckbox
+	} from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -24,10 +39,16 @@
 	let currentPage = $state(1);
 	const pageSize = 10;
 
-	// Reset page when tab changes
+	const selection = createBulkSelection();
+	let isBulkDeleting = $state(false);
+	let bulkFeedback = $state<{ type: 'success' | 'error'; message: string } | null>(null);
+
+	// Reset page and selection when tab changes
 	$effect(() => {
 		void currentTab;
 		currentPage = 1;
+		selection.clear();
+		bulkFeedback = null;
 	});
 
 	const currentList = $derived(
@@ -42,6 +63,62 @@
 	const paginatedList = $derived(
 		currentList.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 	);
+	const visibleMasterIds = $derived(paginatedList.map((item) => item.id));
+
+	const currentMasterKind = $derived<'tech-stack' | 'post-category' | 'project-category'>(
+		currentTab === 'tech-stacks'
+			? 'tech-stack'
+			: currentTab === 'post-categories'
+				? 'post-category'
+				: 'project-category'
+	);
+
+	const currentMasterLabel = $derived(
+		currentTab === 'tech-stacks'
+			? 'tech stack'
+			: currentTab === 'post-categories'
+				? 'kategori post'
+				: 'kategori proyek'
+	);
+
+	async function handleBulkDelete(): Promise<void> {
+		if (selection.count === 0) return;
+		const confirmed = await requestConfirm({
+			title: `Hapus ${selection.count} ${currentMasterLabel}?`,
+			message: `${selection.count} ${currentMasterLabel} terpilih akan dihapus (soft delete).`,
+			confirmLabel: 'Hapus',
+			cancelLabel: 'Batal'
+		});
+		if (!confirmed) return;
+
+		isBulkDeleting = true;
+		bulkFeedback = null;
+		try {
+			const result = await executeBulkDeleteRequest('/api/admin/master-data/bulk-delete', {
+				kind: currentMasterKind,
+				ids: selection.selectedIds
+			});
+			if (!result.ok) {
+				throw new Error(result.message || `Gagal menghapus ${currentMasterLabel}.`);
+			}
+			bulkFeedback = {
+				type: 'success',
+				message: `${result.deletedCount ?? selection.count} ${currentMasterLabel} berhasil dihapus.`
+			};
+			selection.clear();
+			await invalidateAll();
+		} catch (errorInstance: unknown) {
+			bulkFeedback = {
+				type: 'error',
+				message:
+					errorInstance instanceof Error
+						? errorInstance.message
+						: `Gagal menghapus ${currentMasterLabel}.`
+			};
+		} finally {
+			isBulkDeleting = false;
+		}
+	}
 
 	function openCreateModal(): void {
 		showCreateModal = true;
@@ -113,7 +190,15 @@
 	</div>
 
 	<!-- Feedback Alert -->
-	{#if form?.errorMessage}
+	{#if bulkFeedback}
+		<div
+			class="border p-4 text-xs {bulkFeedback.type === 'error'
+				? 'border-red-500/30 bg-red-500/10 text-red-400'
+				: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'}"
+		>
+			{bulkFeedback.type === 'error' ? '✕' : '✓'} {bulkFeedback.message}
+		</div>
+	{:else if form?.errorMessage}
 		<div class="border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
 			✕ {form.errorMessage}
 		</div>
@@ -122,6 +207,14 @@
 			✓ {form.successMessage}
 		</div>
 	{/if}
+
+	<BulkActionBar
+		selectedCount={selection.count}
+		isDeleting={isBulkDeleting}
+		itemLabel={currentMasterLabel}
+		ondelete={() => void handleBulkDelete()}
+		onclear={() => selection.clear()}
+	/>
 
 	<!-- Data Table for Tech Stacks -->
 	{#if currentTab === 'tech-stacks'}
@@ -133,6 +226,14 @@
 		>
 			{#snippet header()}
 				<tr>
+					<th class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.isAllVisibleSelected(visibleMasterIds)}
+							indeterminate={selection.isSomeVisibleSelected(visibleMasterIds)}
+							ariaLabel="Pilih semua tech stack di halaman ini"
+							onchange={() => selection.toggleAllVisible(visibleMasterIds)}
+						/>
+					</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Nama</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Peran / Klasifikasi</th>
@@ -143,7 +244,14 @@
 			{/snippet}
 
 			{#snippet row(techItem)}
-				<tr class="transition-colors hover:bg-surface-2/50">
+				<tr class="transition-colors hover:bg-surface-2/50 {selection.has(techItem.id) ? 'bg-surface-2/70' : ''}">
+					<td class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.has(techItem.id)}
+							ariaLabel={`Pilih tech stack ${techItem.name}`}
+							onchange={() => selection.toggleOne(techItem.id)}
+						/>
+					</td>
 					<td class="px-4 py-3 font-semibold text-ink">{techItem.name}</td>
 					<td class="px-4 py-3 font-mono text-xs text-ink-mute">/{techItem.slug}</td>
 					<td class="px-4 py-3">
@@ -201,7 +309,10 @@
 					{totalPages}
 					totalItems={data.techStacks.length}
 					{pageSize}
-					onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+					onpagechange={(targetPageNumber) => {
+						currentPage = targetPageNumber;
+						selection.clear();
+					}}
 				/>
 			{/snippet}
 		</DataTable>
@@ -215,6 +326,14 @@
 		>
 			{#snippet header()}
 				<tr>
+					<th class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.isAllVisibleSelected(visibleMasterIds)}
+							indeterminate={selection.isSomeVisibleSelected(visibleMasterIds)}
+							ariaLabel="Pilih semua kategori post di halaman ini"
+							onchange={() => selection.toggleAllVisible(visibleMasterIds)}
+						/>
+					</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Nama Kategori</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Urutan</th>
@@ -224,7 +343,14 @@
 			{/snippet}
 
 			{#snippet row(categoryItem)}
-				<tr class="transition-colors hover:bg-surface-2/50">
+				<tr class="transition-colors hover:bg-surface-2/50 {selection.has(categoryItem.id) ? 'bg-surface-2/70' : ''}">
+					<td class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.has(categoryItem.id)}
+							ariaLabel={`Pilih kategori post ${categoryItem.name}`}
+							onchange={() => selection.toggleOne(categoryItem.id)}
+						/>
+					</td>
 					<td class="px-4 py-3 font-semibold text-ink">{categoryItem.name}</td>
 					<td class="px-4 py-3 font-mono text-xs text-ink-mute">/{categoryItem.slug}</td>
 					<td class="px-4 py-3 font-mono text-xs text-ink-mute">{categoryItem.sortOrder}</td>
@@ -277,7 +403,10 @@
 					{totalPages}
 					totalItems={data.postCategories.length}
 					{pageSize}
-					onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+					onpagechange={(targetPageNumber) => {
+						currentPage = targetPageNumber;
+						selection.clear();
+					}}
 				/>
 			{/snippet}
 		</DataTable>
@@ -291,6 +420,14 @@
 		>
 			{#snippet header()}
 				<tr>
+					<th class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.isAllVisibleSelected(visibleMasterIds)}
+							indeterminate={selection.isSomeVisibleSelected(visibleMasterIds)}
+							ariaLabel="Pilih semua kategori proyek di halaman ini"
+							onchange={() => selection.toggleAllVisible(visibleMasterIds)}
+						/>
+					</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Nama Kategori</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
 					<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Urutan</th>
@@ -300,7 +437,14 @@
 			{/snippet}
 
 			{#snippet row(categoryItem)}
-				<tr class="transition-colors hover:bg-surface-2/50">
+				<tr class="transition-colors hover:bg-surface-2/50 {selection.has(categoryItem.id) ? 'bg-surface-2/70' : ''}">
+					<td class="w-10 px-4 py-3">
+						<TriStateCheckbox
+							checked={selection.has(categoryItem.id)}
+							ariaLabel={`Pilih kategori proyek ${categoryItem.name}`}
+							onchange={() => selection.toggleOne(categoryItem.id)}
+						/>
+					</td>
 					<td class="px-4 py-3 font-semibold text-ink">{categoryItem.name}</td>
 					<td class="px-4 py-3 font-mono text-xs text-ink-mute">/{categoryItem.slug}</td>
 					<td class="px-4 py-3 font-mono text-xs text-ink-mute">{categoryItem.sortOrder}</td>
@@ -353,7 +497,10 @@
 					{totalPages}
 					totalItems={data.projectCategories.length}
 					{pageSize}
-					onpagechange={(targetPageNumber) => (currentPage = targetPageNumber)}
+					onpagechange={(targetPageNumber) => {
+						currentPage = targetPageNumber;
+						selection.clear();
+					}}
 				/>
 			{/snippet}
 		</DataTable>

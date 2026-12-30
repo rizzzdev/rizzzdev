@@ -14,4 +14,5 @@ export { default as Spinner } from './spinner.svelte';
 export { default as StatCard } from './stat-card.svelte';
 export { default as Textarea } from './textarea.svelte';
 export { default as ThemeToggle } from './theme-toggle.svelte';
+export { default as TriStateCheckbox } from './tri-state-checkbox.svelte';
 export type { IconName } from './icon-names';

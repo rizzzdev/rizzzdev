@@ -18,6 +18,10 @@ export class MediaRepository {
 		return this.mediaAdapter.findById(mediaId);
 	}
 
+	findByIds(mediaIds: string[]): Promise<MediaAssetRecord[]> {
+		return this.mediaAdapter.findByIds(mediaIds);
+	}
+
 	findByUrl(url: string): Promise<MediaAssetRecord | null> {
 		return this.mediaAdapter.findByUrl(url);
 	}
@@ -38,7 +42,15 @@ export class MediaRepository {
 		return this.mediaAdapter.softDelete(mediaId, actorId);
 	}
 
+	softDeleteMany(mediaIds: string[], actorId: string): Promise<number> {
+		return this.mediaAdapter.softDeleteMany(mediaIds, actorId);
+	}
+
 	findUsagesByUrl(url: string): Promise<MediaUsageReference[]> {
 		return this.mediaAdapter.findUsagesByUrl(url);
+	}
+
+	findUsagesByUrls(urls: string[]): Promise<Record<string, MediaUsageReference[]>> {
+		return this.mediaAdapter.findUsagesByUrls(urls);
 	}
 }

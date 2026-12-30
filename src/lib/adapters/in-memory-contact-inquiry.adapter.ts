@@ -1,4 +1,5 @@
 import type { InquiryStatus } from '$lib/db';
+import type { BulkDeleteResult } from '$lib/modules/shared';
 import type {
 	ContactInquiryPort,
 	ContactInquiryRecord,
@@ -149,5 +150,23 @@ export class InMemoryContactInquiryAdapter implements ContactInquiryPort {
 				deletedBy: actorId
 			};
 		}
+	}
+
+	async softDeleteMany(inquiryIds: string[], actorId: string): Promise<BulkDeleteResult> {
+		const idSet = new Set(inquiryIds);
+		const now = new Date();
+		const deletedItems: BulkDeleteResult['deletedItems'] = [];
+		this.records = this.records.map((recordItem) => {
+			if (recordItem.deletedAt === null && idSet.has(recordItem.id)) {
+				deletedItems.push({
+					id: recordItem.id,
+					label: `${recordItem.subject} (${recordItem.email})`,
+					lang: recordItem.lang
+				});
+				return { ...recordItem, deletedAt: now, deletedBy: actorId };
+			}
+			return recordItem;
+		});
+		return { deletedCount: deletedItems.length, deletedItems };
 	}
 }

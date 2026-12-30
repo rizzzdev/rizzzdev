@@ -10,6 +10,13 @@ export class AuditLogService {
 		return this.auditLogRepository.log(input);
 	}
 
+	async recordLogsBatch(inputs: CreateAuditLogInput[]): Promise<number> {
+		if (inputs.length === 0) {
+			return 0;
+		}
+		return this.auditLogRepository.logMany(inputs);
+	}
+
 	async getRecentLogs(
 		limitCount = 50,
 		filterAction?: AuditAction,
