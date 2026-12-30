@@ -113,11 +113,18 @@ const groupLabel = (key: string): string => {
 	return labels[key] ?? key;
 };
 
-const updatedDate = (): string =>
-	new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+const downloadedTimestamp = (): string =>
+	new Date().toLocaleString('en-US', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		hour12: false
+	});
 
 // ---------------------------------------------------------------------------
-// Susun teks dokumen (menyamai cvTxt)
+// Susun teks dokumen CV (sinkron dengan /cv)
 // ---------------------------------------------------------------------------
 
 function buildLines(): { text: string; size: number; bold: boolean; gapAfter?: boolean }[] {
@@ -164,7 +171,6 @@ function buildLines(): { text: string; size: number; bold: boolean; gapAfter?: b
 	push(ui.cvSectionLanguages.toUpperCase(), 11, true);
 	push(ui.cvLanguagesLine, 10, false, true);
 
-	push(`${ui.cvFooter} — rizzz.dev · ${ui.cvUpdated} ${updatedDate()}`, 10, false);
 	return lines;
 }
 
@@ -249,15 +255,22 @@ function renderPdf(
 		2 + pages.length * 2 + 2
 	} 0 R >> >>`;
 
+	const totalPages = pages.length;
+	const footerTimestamp = `${ui.cvDownloadedAt}: ${downloadedTimestamp()}`;
+
 	for (const page of pages) {
 		const pageObjectIndex = 3 + (page.pageNumber - 1) * 2;
 		const contentObjectIndex = pageObjectIndex + 1;
+		const footerStream =
+			`BT /${FONT} 8.5 Tf ${MARGIN} 26 Td (${escapePdf(footerTimestamp)}) Tj ET\n` +
+			`BT /${FONT} 8.5 Tf ${PAGE_WIDTH - MARGIN - 42} 26 Td (${escapePdf(`${page.pageNumber} / ${totalPages}`)}) Tj ET\n`;
+		const fullStream = `${page.stream}${footerStream}`;
 		objects[pageObjectIndex - 1] = {
 			body: `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_WIDTH} ${PAGE_HEIGHT}] /Contents ${contentObjectIndex} 0 R /Resources ${fontResource} >>`
 		};
-		const encoded = Buffer.from(page.stream, 'utf8');
+		const encoded = Buffer.from(fullStream, 'utf8');
 		objects[contentObjectIndex - 1] = {
-			body: `<< /Length ${encoded.length} >>\nstream\n${page.stream}endstream`
+			body: `<< /Length ${encoded.length} >>\nstream\n${fullStream}endstream`
 		};
 	}
 	objects.push({ body: `<< /Type /Font /Subtype /Type1 /BaseFont /${FONT} >>` });

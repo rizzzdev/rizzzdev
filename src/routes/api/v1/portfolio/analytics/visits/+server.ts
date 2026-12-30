@@ -24,7 +24,8 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 				referrerString.includes('x.com') ||
 				referrerString.includes('linkedin') ||
 				referrerString.includes('github') ||
-				referrerString.includes('instagram')
+				referrerString.includes('instagram') ||
+				referrerString.includes('tiktok')
 			) {
 				source = 'SOCIAL';
 			} else {

@@ -10,4 +10,5 @@ export type IconName =
 	| 'linkedin'
 	| 'mail'
 	| 'instagram'
+	| 'tiktok'
 	| 'send';
