@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { Icon, Badge, ProjectArt, Thumb } from '$lib/components';
 	import { content, hrefFor, projectCategoryName } from '$lib/features/cms';
+	import { splitParagraphs } from '$lib/features/portfolio';
 	import { resolvePrimaryThumbnail, type Project } from '$lib/data';
 
 	let { project, delay = 0 }: { project: Project; delay?: number } = $props();
@@ -9,6 +10,7 @@
 	const detailHref = $derived(resolve(hrefFor(project)));
 	const primaryThumbnail = $derived(resolvePrimaryThumbnail(project));
 	const galleryCount = $derived(project.gallery?.length ?? 0);
+	const cardSummary = $derived(splitParagraphs(project.summary)[0] ?? project.summary);
 </script>
 
 <article class="group card-lift card flex flex-col" data-reveal data-reveal-delay={delay}>
@@ -44,7 +46,7 @@
 				>{project.title}</a
 			>
 		</h3>
-		<p class="text-caption text-ink-mute">{project.summary}</p>
+		<p class="line-clamp-3 text-caption text-ink-mute">{cardSummary}</p>
 		<div class="mt-auto flex gap-6 pt-2">
 			{#if project.links.demo}
 				<a

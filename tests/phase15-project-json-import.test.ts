@@ -13,6 +13,7 @@ import {
 	parseValueLabelPairsFromForm
 } from '$lib/modules/projects';
 import { TechStackRepository, TechStackService } from '$lib/modules/tech-stack';
+import { splitParagraphs, toSummaryExcerpt } from '$lib/features/portfolio/text';
 import { GET as getMasterData } from '../src/routes/api/v1/portfolio/master-data/+server';
 
 function createTestDeps() {
@@ -190,5 +191,16 @@ describe('Phase 15 — Bilingual Project JSON Import, Key Highlights & Master Da
 		expect(body.techStacks.length).toBeGreaterThan(0);
 		expect(body.projectCategories.length).toBeGreaterThan(0);
 		expect(body.postCategories.length).toBeGreaterThan(0);
+	});
+
+	it('splits multi-paragraph summaries cleanly and produces word-safe SEO excerpts', () => {
+		const multiParagraph =
+			'Paragraf pertama menjelaskan konteks pengguna sehari-hari dengan bahasa sederhana.\n\nParagraf kedua memaparkan pain point nyata di lapangan secara terstruktur dan apa adanya tanpa dilebih-lebihkan.';
+		expect(splitParagraphs(multiParagraph)).toHaveLength(2);
+
+		const excerpt = toSummaryExcerpt(multiParagraph, 60);
+		expect(excerpt.length).toBeLessThanOrEqual(60);
+		expect(excerpt.endsWith('…')).toBe(true);
+		expect(toSummaryExcerpt('   Singkat saja.  ', 160)).toBe('Singkat saja.');
 	});
 });

@@ -13,7 +13,7 @@
 		skillGroupLabelKey,
 		type CvDoc
 	} from '$lib/features/cv';
-	import { selectedProjects } from '$lib/features/portfolio';
+	import { selectedProjects, splitParagraphs } from '$lib/features/portfolio';
 	import { jsonLdString } from '$lib/data';
 
 	// Dokumen CV — derivasi murni dari store CMS. Seleksi `selected` satu sumber
@@ -127,7 +127,7 @@
 								>{projectCategoryName(project.category)} · {project.year}</span
 							>
 						</div>
-						<p>{project.summary}</p>
+						<p>{splitParagraphs(project.summary)[0] ?? project.summary}</p>
 						<p>
 							<strong>{content.ui.cvKeyResults}</strong>
 							{project.kpis.map((kpi) => kpiText(kpi.value, kpi.label)).join(' · ')}

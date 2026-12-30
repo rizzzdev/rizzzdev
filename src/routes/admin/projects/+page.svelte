@@ -475,12 +475,16 @@
 						</FormField>
 					</div>
 
-					<FormField id="summary" label="Ringkasan Singkat (Summary)" name="summary">
+					<FormField
+						id="summary"
+						label="Deskripsi &amp; Pain Point Pengguna (Summary)"
+						name="summary"
+					>
 						<Textarea
 							id="summary"
 							name="summary"
-							rows={2}
-							placeholder="Penjelasan gambaran umum proyek dalam 1-2 kalimat..."
+							rows={4}
+							placeholder="Jelaskan konteks pengguna dan pain point nyata secara terstruktur (boleh beberapa paragraf)..."
 						/>
 					</FormField>
 
@@ -537,7 +541,7 @@
 						<Textarea
 							id="problem"
 							name="problem"
-							rows={2}
+							rows={4}
 							placeholder="Apa tantangan utama yang dihadapi sebelum proyek ini dibangun..."
 						/>
 					</FormField>
@@ -693,11 +697,15 @@
 						</FormField>
 					</div>
 
-					<FormField id="edit_summary" label="Ringkasan Singkat (Summary)" name="summary">
+					<FormField
+						id="edit_summary"
+						label="Deskripsi &amp; Pain Point Pengguna (Summary)"
+						name="summary"
+					>
 						<Textarea
 							id="edit_summary"
 							name="summary"
-							rows={2}
+							rows={4}
 							value={selectedEditProject.summary}
 						/>
 					</FormField>
@@ -750,7 +758,7 @@
 						<Textarea
 							id="edit_problem"
 							name="problem"
-							rows={2}
+							rows={4}
 							value={selectedEditProject.problem}
 						/>
 					</FormField>

@@ -293,7 +293,7 @@
 							<!-- Localized Content Preview -->
 							<div class="space-y-2 text-xs">
 								<div class="text-sm font-bold text-ink">{activePreview.title}</div>
-								<p class="text-ink-mute">{activePreview.summary || '—'}</p>
+								<p class="whitespace-pre-line text-ink-mute">{activePreview.summary || '—'}</p>
 
 								<div class="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
 									<div class="border border-line-soft bg-surface p-2.5">

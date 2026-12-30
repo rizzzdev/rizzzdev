@@ -1,5 +1,6 @@
 import type { MasterItem, Project, Service, SiteConfig, UiCopy } from '$lib/data';
 import type { Lang } from '$lib/features/cms';
+import { splitParagraphs } from '$lib/features/portfolio/text';
 
 /**
  * Fitur CV — derivasi & format dokumen ATS resume (halaman `/[[lang]]/cv`).
@@ -196,7 +197,7 @@ export function cvTxt(doc: CvDoc): string {
 	lines.push('');
 	for (const project of doc.projects) {
 		lines.push(`${project.title} | ${project.category} | ${project.year}`);
-		lines.push(project.summary);
+		lines.push(splitParagraphs(project.summary)[0] ?? project.summary);
 		lines.push(`${ui.cvKeyResults} ${kpiText(project, '; ')}`);
 		lines.push(`${ui.cvImpact} ${project.solution[0] ?? ''}`);
 		lines.push(`${ui.cvTech} ${cvTechNames(project.stack, doc.techStacks).join(', ')}`);

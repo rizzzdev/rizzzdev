@@ -33,11 +33,8 @@
 		extractBlogOutline,
 		findAdjacentPosts
 	} from '$lib/features/blog';
-	import {
-		formatDisplayDate,
-		jsonLdString,
-		resolvePrimaryThumbnail
-	} from '$lib/data';
+	import { splitParagraphs } from '$lib/features/portfolio';
+	import { formatDisplayDate, jsonLdString, resolvePrimaryThumbnail } from '$lib/data';
 	import type { DetailItem, Post, Project, Service } from '$lib/data';
 
 	// kelas panel info kanan/kiri — dipakai berulang di halaman ini
@@ -58,13 +55,13 @@
 				: content.ui.detailEyebrowBlog
 	);
 	const tagline = $derived(service?.tagline ?? project?.summary ?? '');
+	const taglineParagraphs = $derived(splitParagraphs(tagline));
 	const paragraphs = $derived(post ? post.body : service ? service.intro : []);
 	const problem = $derived(project?.problem ?? '');
+	const problemParagraphs = $derived(splitParagraphs(problem));
 	const solution = $derived(project?.solution ?? []);
 	const kpis = $derived(project?.kpis ?? []);
-	const galleryItems = $derived(
-		project?.gallery ?? service?.gallery ?? []
-	);
+	const galleryItems = $derived(project?.gallery ?? service?.gallery ?? []);
 	const headerThumbnail = $derived(resolvePrimaryThumbnail(item));
 	const sectionTitle = $derived(
 		service ? content.ui.detailWhatsIncluded : project ? content.ui.detailKeyHighlights : ''
@@ -161,8 +158,12 @@
 			{/if}
 
 			<div class={headerThumbnail ? 'lg:col-span-7' : ''}>
-				{#if tagline}
-					<p class="mt-6 max-w-xl text-body text-ink-mute lg:max-w-2xl">{tagline}</p>
+				{#if taglineParagraphs.length > 0}
+					<div class="mt-6 flex max-w-xl flex-col gap-3 lg:max-w-2xl">
+						{#each taglineParagraphs as paragraph, index (index)}
+							<p class="text-body text-ink-mute">{paragraph}</p>
+						{/each}
+					</div>
 				{/if}
 
 				<div class="mt-8 flex flex-wrap gap-3">
@@ -362,7 +363,11 @@
 			<div class="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
 				<section class="card p-8">
 					<h3 class="card-title">{content.ui.detailProblem}</h3>
-					<p class="mt-4 text-ink-mute">{problem}</p>
+					<div class="mt-4 flex flex-col gap-4">
+						{#each problemParagraphs as paragraph, index (index)}
+							<p class="text-ink-mute">{paragraph}</p>
+						{/each}
+					</div>
 				</section>
 				<section class="card p-8">
 					<h3 class="card-title">{content.ui.detailSolution}</h3>
