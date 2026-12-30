@@ -156,12 +156,15 @@ export async function importProjectDocument(
 		const localized = targetLang === 'EN' ? document.en : document.id;
 		const existing = targetLang === 'EN' ? existingEn : existingId;
 
+		const localizedGallery =
+			localized.gallery && localized.gallery.length > 0 ? localized.gallery : null;
 		const resolvedThumbnailUrl =
 			existing && options.preserveMedia && !document.thumbnailUrl
 				? existing.thumbnailUrl
 				: document.thumbnailUrl;
-		const resolvedGallery =
-			existing && options.preserveMedia && document.gallery.length === 0
+		const resolvedGallery = localizedGallery
+			? localizedGallery
+			: existing && options.preserveMedia && document.gallery.length === 0
 				? existing.gallery
 				: document.gallery;
 

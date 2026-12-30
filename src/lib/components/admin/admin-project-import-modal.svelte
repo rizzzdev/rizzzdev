@@ -1,7 +1,15 @@
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
 	import { Badge, Button, Icon, Spinner } from '$lib/components/atoms';
-	import { importProjectDocumentSchema, type ImportProjectDocument } from '$lib/modules/projects';
+	import { uploadImageBatch, type UploadBatchItemResult } from '$lib/features/media';
+	import {
+		buildResolvedImportPayload,
+		collectReferencedMediaFiles,
+		importProjectDocumentSchema,
+		type ImportProjectDocument
+	} from '$lib/modules/projects';
 
 	interface AdminProjectImportModalProperties {
 		open: boolean;
@@ -18,6 +26,7 @@
 	}: AdminProjectImportModalProperties = $props();
 
 	let rawJsonText = $state('');
+	let resolvedJsonPayload = $state('');
 	let conflictMode = $state<'fail' | 'upsert'>('upsert');
 	let preserveMedia = $state(true);
 	let autoRegisterMasterData = $state(true);
@@ -25,6 +34,15 @@
 	let isSubmitting = $state(false);
 	let fileLoadError = $state('');
 	let selectedFileName = $state('');
+	let attachedImages = $state<File[]>([]);
+	let uploadProgressText = $state('');
+	let uploadErrorMessage = $state('');
+	let formElement = $state<HTMLFormElement | null>(null);
+
+	const folderPickerAttributes = {
+		webkitdirectory: '',
+		directory: ''
+	} as Record<string, string>;
 
 	const parsedState = $derived.by(() => {
 		const trimmed = rawJsonText.trim();
@@ -82,6 +100,37 @@
 			: null
 	);
 
+	const referencedFilenames = $derived(
+		parsedState.document ? collectReferencedMediaFiles(parsedState.document) : []
+	);
+
+	const attachedFilesByName = $derived.by(() => {
+		const map = new SvelteMap<string, File>();
+		for (const fileItem of attachedImages) {
+			if (!map.has(fileItem.name)) {
+				map.set(fileItem.name, fileItem);
+			}
+		}
+		return map;
+	});
+
+	const matchedFilesToUpload = $derived(
+		referencedFilenames
+			.map((filename) => attachedFilesByName.get(filename))
+			.filter((fileItem): fileItem is File => Boolean(fileItem))
+	);
+
+	const unmatchedReferencedFilenames = $derived(
+		referencedFilenames.filter((filename) => !attachedFilesByName.has(filename))
+	);
+
+	function resetAttachmentState(): void {
+		attachedImages = [];
+		uploadProgressText = '';
+		uploadErrorMessage = '';
+		resolvedJsonPayload = '';
+	}
+
 	function closeModal(): void {
 		open = false;
 	}
@@ -92,6 +141,7 @@
 		if (!file) return;
 
 		fileLoadError = '';
+		resolvedJsonPayload = '';
 		selectedFileName = file.name;
 		try {
 			rawJsonText = await file.text();
@@ -99,6 +149,74 @@
 			fileLoadError = 'Gagal membaca file JSON yang dipilih.';
 		}
 		input.value = '';
+	}
+
+	function handleImagesAttached(event: Event): void {
+		const input = event.target as HTMLInputElement;
+		if (!input.files || input.files.length === 0) return;
+
+		const imageFiles = Array.from(input.files).filter(
+			(fileItem) =>
+				fileItem.type.startsWith('image/') || /\.(png|jpe?g|webp|avif|gif)$/i.test(fileItem.name)
+		);
+
+		const merged = new SvelteMap<string, File>();
+		for (const existingFile of attachedImages) {
+			merged.set(existingFile.name, existingFile);
+		}
+		for (const newFile of imageFiles) {
+			merged.set(newFile.name, newFile);
+		}
+		attachedImages = Array.from(merged.values());
+		uploadErrorMessage = '';
+		input.value = '';
+	}
+
+	async function handlePrepareAndSubmit(): Promise<void> {
+		if (parsedState.status !== 'valid' || !formElement || isSubmitting) {
+			return;
+		}
+
+		uploadErrorMessage = '';
+		resolvedJsonPayload = '';
+
+		if (matchedFilesToUpload.length > 0) {
+			isSubmitting = true;
+			uploadProgressText = `Mengunggah 0 / ${matchedFilesToUpload.length} gambar dokumentasi ke WebP...`;
+
+			const batchResults: UploadBatchItemResult[] = await uploadImageBatch(matchedFilesToUpload, {
+				concurrency: 2,
+				onItemSettled: (_settled, completedCount, totalCount) => {
+					uploadProgressText = `Mengunggah ${completedCount} / ${totalCount} gambar dokumentasi ke WebP...`;
+				}
+			});
+
+			const failedUploads: string[] = [];
+			const uploadedUrlByFilename: Record<string, string> = {};
+
+			for (const itemResult of batchResults) {
+				if (itemResult.status === 'success' && itemResult.result) {
+					uploadedUrlByFilename[itemResult.file.name] = itemResult.result.url;
+				} else {
+					failedUploads.push(
+						`${itemResult.file.name}: ${itemResult.errorMessage ?? 'Gagal diunggah'}`
+					);
+				}
+			}
+
+			if (failedUploads.length > 0) {
+				uploadErrorMessage = `Sebagian gambar gagal diunggah: ${failedUploads.join(' · ')}`;
+				uploadProgressText = '';
+				isSubmitting = false;
+				return;
+			}
+
+			resolvedJsonPayload = buildResolvedImportPayload(rawJsonText, uploadedUrlByFilename);
+			uploadProgressText = 'Menyimpan proyek & galeri dokumentasi (EN + ID)...';
+			await tick();
+		}
+
+		formElement.requestSubmit();
 	}
 </script>
 
@@ -116,8 +234,8 @@
 					<h3 class="text-lg font-bold text-ink">Import Dokumen Proyek (JSON Dwibahasa)</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
 						Upload file <code class="font-mono text-ink">.json</code> atau tempel output dari
-						<code class="font-mono text-ink">porto-work-creator</code> untuk langsung menerapkan EN &amp;
-						ID.
+						<code class="font-mono text-ink">porto-work-creator</code>, lalu lampirkan folder
+						<code class="font-mono text-ink">project-documentation/</code> bila ada.
 					</p>
 				</div>
 				<button
@@ -131,6 +249,7 @@
 			</div>
 
 			<form
+				bind:this={formElement}
 				method="POST"
 				action="?/importJson"
 				use:enhance={() => {
@@ -138,15 +257,19 @@
 					return async ({ result, update }) => {
 						await update();
 						isSubmitting = false;
+						uploadProgressText = '';
 						if (result.type === 'success') {
 							rawJsonText = '';
 							selectedFileName = '';
+							resetAttachmentState();
 							open = false;
 						}
 					};
 				}}
 				class="flex flex-1 flex-col overflow-hidden"
 			>
+				<input type="hidden" name="documentJson" value={resolvedJsonPayload || rawJsonText} />
+
 				<div class="flex-1 space-y-4 overflow-y-auto p-6">
 					<!-- File picker + paste header -->
 					<div
@@ -192,6 +315,7 @@
 									onclick={() => {
 										rawJsonText = '';
 										selectedFileName = '';
+										resetAttachmentState();
 									}}
 									class="text-[11px] text-ink-mute hover:text-ink"
 								>
@@ -201,9 +325,8 @@
 						</div>
 						<textarea
 							id="import_document_json"
-							name="documentJson"
 							bind:value={rawJsonText}
-							rows={8}
+							rows={7}
 							spellcheck="false"
 							placeholder={'{\n  "$schema": "rizzzdev-porto/work-document/v1",\n  "slug": "nama-proyek",\n  "en": { "title": "..." },\n  "id": { "title": "..." }\n}'}
 							class="w-full border border-line bg-surface-2/60 p-3 font-mono text-xs text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none"
@@ -277,8 +400,8 @@
 									<div class="font-semibold">Master Data belum terdaftar di server ini:</div>
 									{#if isCategoryMissing}
 										<div>
-											• Kategori baru: <code class="font-mono">{parsedState.document.category}</code
-											>
+											• Kategori baru:
+											<code class="font-mono">{parsedState.document.category}</code>
 										</div>
 									{/if}
 									{#if missingStacks.length > 0}
@@ -330,6 +453,88 @@
 									</div>
 								{/if}
 							</div>
+
+							<!-- Media Folder Attachment Section when JSON references local screenshots -->
+							{#if referencedFilenames.length > 0}
+								<div class="space-y-3 border-t border-line pt-3 text-xs">
+									<div class="flex flex-wrap items-center justify-between gap-2">
+										<div>
+											<div class="font-semibold text-ink">
+												Lampirkan Gambar Dokumentasi ({matchedFilesToUpload.length}/{referencedFilenames.length}
+												cocok)
+											</div>
+											<div class="text-[11px] text-ink-mute">
+												Pilih folder <code class="font-mono">project-documentation/</code> agar thumbnail
+												&amp; galeri langsung terunggah saat menyimpan.
+											</div>
+										</div>
+										<div class="flex flex-wrap items-center gap-2">
+											<label
+												class="inline-flex cursor-pointer items-center gap-1.5 border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-2"
+											>
+												<Icon name="folder_open" size={14} />
+												<span>Pilih Folder</span>
+												<input
+													type="file"
+													multiple
+													{...folderPickerAttributes}
+													onchange={handleImagesAttached}
+													class="sr-only"
+												/>
+											</label>
+											<label
+												class="inline-flex cursor-pointer items-center gap-1.5 border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface-2"
+											>
+												<Icon name="image" size={14} />
+												<span>Pilih Gambar</span>
+												<input
+													type="file"
+													accept="image/*"
+													multiple
+													onchange={handleImagesAttached}
+													class="sr-only"
+												/>
+											</label>
+										</div>
+									</div>
+
+									<div class="flex flex-wrap gap-1.5">
+										{#each referencedFilenames as filename (filename)}
+											{@const isMatched = attachedFilesByName.has(filename)}
+											<span
+												class="inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] {isMatched
+													? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+													: 'border-line bg-surface text-ink-mute'}"
+											>
+												<span>{isMatched ? '✓' : '○'}</span>
+												<span>{filename}</span>
+											</span>
+										{/each}
+									</div>
+
+									{#if attachedImages.length > 0 && unmatchedReferencedFilenames.length > 0}
+										<div class="text-[11px] text-amber-300">
+											Sebagian file referensi belum ada di lampiran; hanya file yang cocok yang akan
+											diunggah ke galeri.
+										</div>
+									{/if}
+								</div>
+							{/if}
+						</div>
+					{/if}
+
+					{#if uploadErrorMessage}
+						<div class="border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-400">
+							✕ {uploadErrorMessage}
+						</div>
+					{/if}
+
+					{#if uploadProgressText}
+						<div
+							class="flex items-center gap-2 border border-line bg-surface-2/60 p-3 text-xs text-ink"
+						>
+							<Spinner size={14} />
+							<span>{uploadProgressText}</span>
 						</div>
 					{/if}
 
@@ -392,7 +597,8 @@
 				>
 					<Button type="button" variant="outline" onclick={closeModal}>Batal</Button>
 					<Button
-						type="submit"
+						type="button"
+						onclick={handlePrepareAndSubmit}
 						disabled={isSubmitting || parsedState.status !== 'valid'}
 						class="disabled:opacity-50"
 					>
@@ -401,7 +607,11 @@
 							<span>Menerapkan...</span>
 						{:else}
 							<Icon name="check" size={16} class="mr-1.5" />
-							<span>Terapkan &amp; Simpan (EN + ID)</span>
+							<span>
+								{matchedFilesToUpload.length > 0
+									? `Unggah ${matchedFilesToUpload.length} Gambar & Simpan (EN + ID)`
+									: 'Terapkan & Simpan (EN + ID)'}
+							</span>
 						{/if}
 					</Button>
 				</div>

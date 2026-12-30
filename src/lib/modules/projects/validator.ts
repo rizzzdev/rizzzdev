@@ -40,6 +40,13 @@ export const createProjectSchema = z.object({
 
 export const updateProjectSchema = createProjectSchema.partial();
 
+export const galleryRefItemSchema = z.object({
+	fileRef: z.string().trim().min(1, 'Nama file referensi wajib diisi'),
+	alt: z.string().trim().default(''),
+	caption: z.string().trim().default(''),
+	tag: z.string().trim().optional()
+});
+
 export const projectLocaleContentSchema = z.object({
 	title: z.string().trim().min(1, 'Judul proyek wajib diisi'),
 	summary: z.string().trim().default(''),
@@ -60,7 +67,9 @@ export const projectLocaleContentSchema = z.object({
 				label: z.string().trim().min(1, 'Label KPI wajib diisi')
 			})
 		)
-		.default([])
+		.default([]),
+	galleryRefs: z.array(galleryRefItemSchema).default([]),
+	gallery: z.array(galleryMediaItemSchema).optional()
 });
 
 export const suggestedTechStackSchema = z.object({
@@ -89,6 +98,7 @@ export const importProjectDocumentSchema = z.object({
 	demoUrl: z.string().trim().default(''),
 	githubUrl: z.string().trim().default(''),
 	related: z.array(z.string().trim().min(1)).default([]),
+	thumbnailRef: z.string().trim().default(''),
 	thumbnailUrl: z.string().trim().default(''),
 	gallery: z.array(galleryMediaItemSchema).default([]),
 	en: projectLocaleContentSchema,

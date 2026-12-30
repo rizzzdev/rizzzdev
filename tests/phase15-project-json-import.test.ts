@@ -8,6 +8,8 @@ import { ProjectCategoryRepository, ProjectCategoryService } from '$lib/modules/
 import {
 	ProjectRepository,
 	ProjectService,
+	buildResolvedImportPayload,
+	collectReferencedMediaFiles,
 	importProjectDocument,
 	importProjectDocumentSchema,
 	parseValueLabelPairsFromForm
@@ -202,5 +204,58 @@ describe('Phase 15 — Bilingual Project JSON Import, Key Highlights & Master Da
 		expect(excerpt.length).toBeLessThanOrEqual(60);
 		expect(excerpt.endsWith('…')).toBe(true);
 		expect(toSummaryExcerpt('   Singkat saja.  ', 160)).toBe('Singkat saja.');
+	});
+
+	it('collects media fileRefs, resolves uploaded URLs per locale, and persists localized galleries', async () => {
+		const docWithMediaRefs = {
+			...sampleDocument,
+			slug: 'doc-with-gallery-refs',
+			thumbnailRef: '01-home.png',
+			en: {
+				...sampleDocument.en,
+				galleryRefs: [
+					{
+						fileRef: '01-home.png',
+						alt: 'Public overview screen',
+						caption: 'Shows key metrics at a glance.',
+						tag: 'Public'
+					}
+				]
+			},
+			id: {
+				...sampleDocument.id,
+				galleryRefs: [
+					{
+						fileRef: '01-home.png',
+						alt: 'Layar ringkasan publik',
+						caption: 'Menampilkan ringkasan utama secara langsung.',
+						tag: 'Publik'
+					}
+				]
+			}
+		};
+
+		const parsed = importProjectDocumentSchema.parse(docWithMediaRefs);
+		expect(collectReferencedMediaFiles(parsed)).toEqual(['01-home.png']);
+
+		const resolvedRaw = buildResolvedImportPayload(JSON.stringify(docWithMediaRefs), {
+			'01-home.png': '/uploads/01-home.webp'
+		});
+		const resolvedParsed = importProjectDocumentSchema.parse(JSON.parse(resolvedRaw));
+		expect(resolvedParsed.thumbnailUrl).toBe('/uploads/01-home.webp');
+		expect(resolvedParsed.en.gallery?.[0]?.alt).toBe('Public overview screen');
+		expect(resolvedParsed.id.gallery?.[0]?.alt).toBe('Layar ringkasan publik');
+
+		const deps = createTestDeps();
+		const imported = await importProjectDocument(deps, resolvedParsed, {
+			conflictMode: 'fail',
+			preserveMedia: true,
+			autoRegisterMasterData: true,
+			actorId: 'admin'
+		});
+		expect(imported.en.thumbnailUrl).toBe('/uploads/01-home.webp');
+		expect(imported.en.gallery[0]?.url).toBe('/uploads/01-home.webp');
+		expect(imported.en.gallery[0]?.caption).toBe('Shows key metrics at a glance.');
+		expect(imported.id.gallery[0]?.caption).toBe('Menampilkan ringkasan utama secara langsung.');
 	});
 });

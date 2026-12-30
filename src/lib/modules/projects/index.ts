@@ -5,3 +5,4 @@ export * from './repository';
 export * from './service';
 export * from './validator';
 export * from './import';
+export * from './media-refs';
