@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
 	import { getActiveConfirm, settleConfirm } from './confirm-request.svelte';
+	import { inertBackgroundOutside } from './modal-inert';
 
 	const request = $derived(getActiveConfirm());
 
@@ -29,8 +30,6 @@
 	/** Elemen yang memicu modal — fokus dikembalikan ke sini saat modal ditutup. */
 	let triggerElement: HTMLElement | null = null;
 
-	/** Latar yang di-inert saat modal terbuka (dipulihkan saat tutup). */
-	let backgroundNodes: HTMLElement[] = [];
 	/** Nilai overflow body sebelum modal — dipulihkan saat tutup. */
 	let previousBodyOverflow = '';
 
@@ -62,10 +61,7 @@
 		triggerElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		previousBodyOverflow = document.body.style.overflow;
 		document.body.style.overflow = 'hidden';
-		backgroundNodes = Array.from(document.body.children)
-			.filter((node) => node !== overlayElement)
-			.filter((node): node is HTMLElement => node instanceof HTMLElement);
-		for (const node of backgroundNodes) node.inert = true;
+		const restoreBackground = inertBackgroundOutside(overlayElement);
 		confirmButton?.focus();
 
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -80,8 +76,7 @@
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			document.body.style.overflow = previousBodyOverflow;
-			for (const node of backgroundNodes) node.inert = false;
-			backgroundNodes = [];
+			restoreBackground();
 			triggerElement?.focus();
 			triggerElement = null;
 		};
@@ -99,10 +94,10 @@
 			}}
 			transition:fade={{ duration: transitionDuration(200) }}
 		></div>
-		<div class="relative flex min-h-full items-center justify-center p-4">
+		<div class="pointer-events-none relative flex min-h-full items-center justify-center p-4">
 			<div
 				bind:this={dialogElement}
-				class="card w-full max-w-md p-8"
+				class="pointer-events-auto card w-full max-w-md p-8"
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="confirm-modal-title"

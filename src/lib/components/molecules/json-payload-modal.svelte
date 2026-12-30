@@ -4,6 +4,7 @@
 	import { Badge, Button, Icon } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 	import { tokenizePrettyJson, type JsonTokenType } from './json-highlighter';
+	import { inertBackgroundOutside } from './modal-inert';
 
 	interface JsonPayloadModalProperties {
 		auditRecord: AuditLogRecord | null;
@@ -17,7 +18,6 @@
 	let closeButtonElement = $state<HTMLButtonElement | undefined>();
 	let copied = $state(false);
 	let triggerElement: HTMLElement | null = null;
-	let backgroundNodes: HTMLElement[] = [];
 	let previousBodyOverflow = '';
 
 	const tokenizedJson = $derived(
@@ -80,10 +80,7 @@
 		triggerElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		previousBodyOverflow = document.body.style.overflow;
 		document.body.style.overflow = 'hidden';
-		backgroundNodes = Array.from(document.body.children)
-			.filter((node) => node !== overlayElement)
-			.filter((node): node is HTMLElement => node instanceof HTMLElement);
-		for (const node of backgroundNodes) node.inert = true;
+		const restoreBackground = inertBackgroundOutside(overlayElement);
 		closeButtonElement?.focus();
 
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -98,8 +95,7 @@
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			document.body.style.overflow = previousBodyOverflow;
-			for (const node of backgroundNodes) node.inert = false;
-			backgroundNodes = [];
+			restoreBackground();
 			triggerElement?.focus();
 			triggerElement = null;
 		};
@@ -117,13 +113,13 @@
 			transition:fade={{ duration: 180 }}
 		></div>
 
-		<div class="relative flex min-h-full items-center justify-center p-3 sm:p-6">
+		<div class="pointer-events-none relative flex min-h-full items-center justify-center p-3 sm:p-6">
 			<div
 				bind:this={dialogElement}
 				role="dialog"
 				aria-modal="true"
 				aria-labelledby="audit-payload-modal-title"
-				class="card flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
+				class="pointer-events-auto card flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
 			>
 				<!-- Modal Header -->
 				<div class="flex flex-shrink-0 items-start justify-between gap-4 border-b border-line bg-surface px-6 py-4">

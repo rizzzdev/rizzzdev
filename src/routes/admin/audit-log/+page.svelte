@@ -117,15 +117,17 @@
 					{JSON.stringify(auditRecord.payload)}
 				</td>
 				<td class="px-4 py-3 text-right">
-					<Button
-						type="button"
-						variant="outline"
-						onclick={() => (selectedAuditPayload = auditRecord)}
-						class="h-7 px-2.5 text-xs"
-					>
-						<Icon name="data_object" size={14} class="mr-1" />
-						<span>Lihat Payload</span>
-					</Button>
+					<div class="flex items-center justify-end gap-1">
+						<Button
+							type="button"
+							variant="ghost"
+							onclick={() => (selectedAuditPayload = auditRecord)}
+							ariaLabel="Lihat payload"
+							class="h-7 px-2 text-xs text-ink-mute hover:text-ink"
+						>
+							<Icon name="visibility" size={16} />
+						</Button>
+					</div>
 				</td>
 			</tr>
 		{/snippet}
