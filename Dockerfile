@@ -33,6 +33,7 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3001
 ENV TZ=Asia/Jakarta
+ENV BODY_SIZE_LIMIT=10M
 
 # Siapkan folder uploads dengan izin kepemilikan user bun (UID 1000)
 RUN mkdir -p /app/uploads && chown -R bun:bun /app/uploads

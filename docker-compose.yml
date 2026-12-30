@@ -40,6 +40,7 @@ services:
       - HOST=0.0.0.0
       - PORT=3001
       - TZ=Asia/Jakarta
+      - BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-10M}
       - DATABASE_URL=${DOCKER_DATABASE_URL:-${DATABASE_URL}}
       - REDIS_URL=${DOCKER_REDIS_URL:-${REDIS_URL}}
       - UPLOAD_DIR=/app/uploads
