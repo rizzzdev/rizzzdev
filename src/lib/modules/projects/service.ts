@@ -22,6 +22,10 @@ export class ProjectService {
 		return projectRecord;
 	}
 
+	async findProjectBySlug(slug: string, targetLanguage: Lang): Promise<ProjectRecord | null> {
+		return this.projectRepository.findBySlug(slug, targetLanguage);
+	}
+
 	async getProjectBySlug(slug: string, targetLanguage: Lang): Promise<ProjectRecord> {
 		const projectRecord = await this.projectRepository.findBySlug(slug, targetLanguage);
 		if (!projectRecord) {

@@ -4,6 +4,7 @@
 	import type { ActionData, PageData } from './$types';
 	import type { GalleryMediaItem } from '$lib/data';
 	import type { ProjectRecord } from '$lib/modules/projects';
+	import { AdminProjectImportModal } from '$lib/components/admin';
 	import { DataTable } from '$lib/components/organisms';
 	import {
 		CustomSelect,
@@ -14,15 +15,7 @@
 		ValueLabelListInput,
 		type ValueLabelItem
 	} from '$lib/components/molecules';
-	import {
-		Badge,
-		Button,
-		FormField,
-		Icon,
-		Input,
-		Spinner,
-		Textarea
-	} from '$lib/components/atoms';
+	import { Badge, Button, FormField, Icon, Input, Spinner, Textarea } from '$lib/components/atoms';
 	import { formatToWIB } from '$lib/modules/shared';
 
 	interface PageProperties {
@@ -33,6 +26,7 @@
 	let { data, form }: PageProperties = $props();
 
 	let showCreateModal = $state(false);
+	let showImportModal = $state(false);
 	let selectedEditProject = $state<ProjectRecord | null>(null);
 	let isSubmitting = $state(false);
 
@@ -43,6 +37,7 @@
 	let createThumbnailUrl = $state('');
 	let createGallery = $state<GalleryMediaItem[]>([]);
 	let createSolution = $state<string[]>([]);
+	let createFeatures = $state<ValueLabelItem[]>([]);
 	let createKpis = $state<ValueLabelItem[]>([]);
 
 	// Edit form reactive state
@@ -51,6 +46,7 @@
 	let editThumbnailUrl = $state('');
 	let editGallery = $state<GalleryMediaItem[]>([]);
 	let editSolution = $state<string[]>([]);
+	let editFeatures = $state<ValueLabelItem[]>([]);
 	let editKpis = $state<ValueLabelItem[]>([]);
 
 	let currentPage = $state(1);
@@ -80,6 +76,25 @@
 		}))
 	);
 
+	const existingProjectSlugs = $derived(
+		Array.from(new Set(data.projects.map((projectItem) => projectItem.slug)))
+	);
+
+	const registeredStackSlugs = $derived(data.techStacks.map((techItem) => techItem.slug));
+	const registeredCategorySlugs = $derived(
+		data.categories.map((categoryItem) => categoryItem.slug)
+	);
+
+	function toValueLabelItems(
+		rawItems: Array<{ value?: string; label?: string } | string> | undefined
+	): ValueLabelItem[] {
+		if (!rawItems || rawItems.length === 0) return [];
+		return rawItems.map((item) => ({
+			value: typeof item === 'object' && item ? item.value || '' : '',
+			label: typeof item === 'object' && item ? item.label || '' : String(item)
+		}));
+	}
+
 	function openCreateModal(): void {
 		createLanguage = 'EN';
 		createCategory = data.categories[0]?.slug ?? '';
@@ -87,6 +102,7 @@
 		createThumbnailUrl = '';
 		createGallery = [];
 		createSolution = [];
+		createFeatures = [];
 		createKpis = [];
 		showCreateModal = true;
 	}
@@ -104,12 +120,8 @@
 			? projectRecord.gallery.map((galleryItem) => ({ ...galleryItem }))
 			: [];
 		editSolution = projectRecord.solution ? [...projectRecord.solution] : [];
-		editKpis = projectRecord.kpis && projectRecord.kpis.length > 0
-			? projectRecord.kpis.map((item) => ({
-					value: typeof item === 'object' && item ? (item.value || '') : '',
-					label: typeof item === 'object' && item ? (item.label || '') : String(item)
-				}))
-			: [];
+		editFeatures = toValueLabelItems(projectRecord.features);
+		editKpis = toValueLabelItems(projectRecord.kpis);
 	}
 
 	function closeEditModal(): void {
@@ -127,17 +139,28 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-ink">Proyek (Work Portfolio)</h1>
 			<p class="mt-1 text-xs text-ink-mute">
-				Kelola daftar portofolio karya nyata dan status Selected Work (beranda/CV). Otomatis dibuat dalam 2 bahasa.
+				Kelola daftar portofolio karya nyata dan status Selected Work (beranda/CV). Otomatis dibuat
+				dalam 2 bahasa.
 			</p>
 		</div>
-		<Button variant="solid" onclick={openCreateModal} class="h-9 px-4 text-xs font-semibold">
-			<Icon name="add" size={16} class="mr-1.5" />
-			<span>Tambah Proyek</span>
-		</Button>
+		<div class="flex flex-wrap items-center gap-2">
+			<Button
+				variant="outline"
+				onclick={() => (showImportModal = true)}
+				class="h-9 px-4 text-xs font-semibold"
+			>
+				<Icon name="upload_file" size={16} class="mr-1.5" />
+				<span>Import JSON</span>
+			</Button>
+			<Button variant="solid" onclick={openCreateModal} class="h-9 px-4 text-xs font-semibold">
+				<Icon name="add" size={16} class="mr-1.5" />
+				<span>Tambah Proyek</span>
+			</Button>
+		</div>
 	</div>
 
 	<!-- Filter Language & Category Tabs -->
-	<div class="border-line/60 flex flex-wrap items-center justify-between gap-4 border-b pb-3">
+	<div class="flex flex-wrap items-center justify-between gap-4 border-b border-line/60 pb-3">
 		<div class="flex items-center gap-2">
 			<span class="text-xs font-medium text-ink-mute">Bahasa:</span>
 			<a
@@ -211,20 +234,20 @@
 	>
 		{#snippet header()}
 			<tr>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Media</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Bahasa</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Tahun</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Judul &amp; Kategori</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Slug</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Selected</th>
-				<th class="px-4 py-3 text-xs font-semibold uppercase text-ink-mute">Diperbarui</th>
-				<th class="px-4 py-3 text-right text-xs font-semibold uppercase text-ink-mute">Aksi</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Media</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Bahasa</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Tahun</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Judul &amp; Kategori</th
+				>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Slug</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Selected</th>
+				<th class="px-4 py-3 text-xs font-semibold text-ink-mute uppercase">Diperbarui</th>
+				<th class="px-4 py-3 text-right text-xs font-semibold text-ink-mute uppercase">Aksi</th>
 			</tr>
 		{/snippet}
 
 		{#snippet row(projectRecord)}
-			{@const previewThumb =
-				projectRecord.thumbnailUrl || projectRecord.gallery[0]?.url || ''}
+			{@const previewThumb = projectRecord.thumbnailUrl || projectRecord.gallery[0]?.url || ''}
 			<tr class="transition-colors hover:bg-surface-2/50">
 				<td class="px-4 py-3">
 					<div class="flex items-center gap-2">
@@ -261,7 +284,7 @@
 							<span class="font-semibold text-ink">{projectRecord.title}</span>
 							{#if projectRecord.category}
 								<span
-									class="border border-line-soft bg-surface-2 px-1.5 py-0.2 font-mono text-[9px] uppercase tracking-wider text-ink-mute"
+									class="py-0.2 border border-line-soft bg-surface-2 px-1.5 font-mono text-[9px] tracking-wider text-ink-mute uppercase"
 								>
 									{projectRecord.category}
 								</span>
@@ -300,9 +323,7 @@
 									Selected ★
 								</Badge>
 							{:else}
-								<Badge variant="outline" class="text-ink-mute hover:text-ink">
-									Standard
-								</Badge>
+								<Badge variant="outline" class="text-ink-mute hover:text-ink">Standard</Badge>
 							{/if}
 						</button>
 					</form>
@@ -366,9 +387,15 @@
 
 <!-- Modal Dialog Create Project (Scrollable on small screens) -->
 {#if showCreateModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
-		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
-			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+	>
+		<div
+			class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
+		>
+			<div
+				class="flex flex-shrink-0 items-start justify-between border-b border-line bg-surface px-6 py-4"
+			>
 				<div>
 					<h3 class="text-lg font-bold text-ink">Tambah Proyek Baru</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
@@ -398,10 +425,12 @@
 				}}
 				class="flex flex-1 flex-col overflow-hidden"
 			>
-				<div class="flex-1 overflow-y-auto p-6 space-y-4">
+				<div class="flex-1 space-y-4 overflow-y-auto p-6">
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<div class="flex flex-col gap-1.5">
-							<label for="create_project_lang" class="text-xs font-semibold text-ink">Bahasa Utama</label>
+							<label for="create_project_lang" class="text-xs font-semibold text-ink"
+								>Bahasa Utama</label
+							>
 							<CustomSelect
 								id="create_project_lang"
 								name="lang"
@@ -412,7 +441,9 @@
 						</div>
 
 						<div class="flex flex-col gap-1.5">
-							<label for="create_project_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<label for="create_project_category" class="text-xs font-semibold text-ink"
+								>Kategori</label
+							>
 							<CustomSelect
 								id="create_project_category"
 								name="category"
@@ -498,7 +529,11 @@
 					</div>
 
 					<!-- Problem Statement -->
-					<FormField id="problem" label="Tantangan / Latar Belakang Masalah (Problem)" name="problem">
+					<FormField
+						id="problem"
+						label="Tantangan / Latar Belakang Masalah (Problem)"
+						name="problem"
+					>
 						<Textarea
 							id="problem"
 							name="problem"
@@ -514,6 +549,16 @@
 						bind:items={createSolution}
 						placeholder="Contoh: Implementasi Clean Architecture, Redis Caching..."
 						addButtonLabel="Tambah Poin Solusi"
+					/>
+
+					<!-- Key Highlights (Pasangan Nomor/Label) -->
+					<ValueLabelListInput
+						name="features"
+						label="Sorotan Utama (Key Highlights)"
+						bind:items={createFeatures}
+						valuePlaceholder="01, 02..."
+						labelPlaceholder="Sorotan fitur/arsitektur utama..."
+						addButtonLabel="Tambah Sorotan Utama"
 					/>
 
 					<!-- KPIs / Impact Metrics (Pasangan Nilai & Keterangan) -->
@@ -535,13 +580,15 @@
 							value="true"
 							class="size-4 border-line bg-surface-2 text-ink"
 						/>
-						<label for="selected" class="text-xs text-ink cursor-pointer">
+						<label for="selected" class="cursor-pointer text-xs text-ink">
 							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
 						</label>
 					</div>
 				</div>
 
-				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+				<div
+					class="flex flex-shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-6 py-4"
+				>
 					<Button type="button" variant="outline" onclick={closeCreateModal}>Batal</Button>
 					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
 						{#if isSubmitting}
@@ -560,9 +607,15 @@
 
 <!-- Modal Dialog Edit Project (Scrollable on small screens) -->
 {#if selectedEditProject}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm overflow-y-auto">
-		<div class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col border border-line bg-surface shadow-2xl overflow-hidden">
-			<div class="flex-shrink-0 border-b border-line px-6 py-4 flex items-start justify-between bg-surface">
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+	>
+		<div
+			class="card my-auto flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden border border-line bg-surface shadow-2xl"
+		>
+			<div
+				class="flex flex-shrink-0 items-start justify-between border-b border-line bg-surface px-6 py-4"
+			>
 				<div>
 					<h3 class="text-lg font-bold text-ink">Edit Proyek</h3>
 					<p class="mt-0.5 text-xs text-ink-mute">
@@ -594,14 +647,16 @@
 			>
 				<input type="hidden" name="projectId" value={selectedEditProject.id} />
 
-				<div class="flex-1 overflow-y-auto p-6 space-y-4">
+				<div class="flex-1 space-y-4 overflow-y-auto p-6">
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<FormField id="edit_lang" label="Bahasa" name="lang">
 							<Input id="edit_lang" name="lang" value={selectedEditProject.lang} disabled />
 						</FormField>
 
 						<div class="flex flex-col gap-1.5">
-							<label for="edit_project_category" class="text-xs font-semibold text-ink">Kategori</label>
+							<label for="edit_project_category" class="text-xs font-semibold text-ink"
+								>Kategori</label
+							>
 							<CustomSelect
 								id="edit_project_category"
 								name="category"
@@ -630,21 +685,11 @@
 
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<FormField id="edit_title" label="Judul Proyek" name="title" required>
-							<Input
-								id="edit_title"
-								name="title"
-								value={selectedEditProject.title}
-								required
-							/>
+							<Input id="edit_title" name="title" value={selectedEditProject.title} required />
 						</FormField>
 
 						<FormField id="edit_slug" label="Slug URL" name="slug" required>
-							<Input
-								id="edit_slug"
-								name="slug"
-								value={selectedEditProject.slug}
-								required
-							/>
+							<Input id="edit_slug" name="slug" value={selectedEditProject.slug} required />
 						</FormField>
 					</div>
 
@@ -692,19 +737,11 @@
 
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<FormField id="edit_demoUrl" label="URL Demo Publik" name="demoUrl">
-							<Input
-								id="edit_demoUrl"
-								name="demoUrl"
-								value={selectedEditProject.demoUrl}
-							/>
+							<Input id="edit_demoUrl" name="demoUrl" value={selectedEditProject.demoUrl} />
 						</FormField>
 
 						<FormField id="edit_githubUrl" label="URL GitHub Repository" name="githubUrl">
-							<Input
-								id="edit_githubUrl"
-								name="githubUrl"
-								value={selectedEditProject.githubUrl}
-							/>
+							<Input id="edit_githubUrl" name="githubUrl" value={selectedEditProject.githubUrl} />
 						</FormField>
 					</div>
 
@@ -727,6 +764,16 @@
 						addButtonLabel="Tambah Poin Solusi"
 					/>
 
+					<!-- Key Highlights (Pasangan Nomor/Label) -->
+					<ValueLabelListInput
+						name="features"
+						label="Sorotan Utama (Key Highlights)"
+						bind:items={editFeatures}
+						valuePlaceholder="01, 02..."
+						labelPlaceholder="Sorotan fitur/arsitektur utama..."
+						addButtonLabel="Tambah Sorotan Utama"
+					/>
+
 					<!-- KPIs / Impact Metrics (Pasangan Nilai & Keterangan) -->
 					<ValueLabelListInput
 						name="kpis"
@@ -747,13 +794,15 @@
 							checked={selectedEditProject.selected}
 							class="size-4 border-line bg-surface-2 text-ink"
 						/>
-						<label for="edit_selected" class="text-xs text-ink cursor-pointer">
+						<label for="edit_selected" class="cursor-pointer text-xs text-ink">
 							Tampilkan sebagai <strong>Selected Work</strong> di beranda &amp; halaman CV
 						</label>
 					</div>
 				</div>
 
-				<div class="flex-shrink-0 border-t border-line px-6 py-4 flex items-center justify-end gap-3 bg-surface">
+				<div
+					class="flex flex-shrink-0 items-center justify-end gap-3 border-t border-line bg-surface px-6 py-4"
+				>
 					<Button type="button" variant="outline" onclick={closeEditModal}>Batal</Button>
 					<Button type="submit" disabled={isSubmitting} class="disabled:opacity-50">
 						{#if isSubmitting}
@@ -769,3 +818,10 @@
 		</div>
 	</div>
 {/if}
+
+<AdminProjectImportModal
+	bind:open={showImportModal}
+	existingSlugs={existingProjectSlugs}
+	{registeredStackSlugs}
+	{registeredCategorySlugs}
+/>

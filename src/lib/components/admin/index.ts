@@ -6,3 +6,4 @@ export { default as AdminItemEditor } from './admin-item-editor.svelte';
 export { default as AdminListEditor } from './admin-list-editor.svelte';
 export { default as AdminMasterEditor } from './admin-master-editor.svelte';
 export { default as AdminPairEditor } from './admin-pair-editor.svelte';
+export { default as AdminProjectImportModal } from './admin-project-import-modal.svelte';

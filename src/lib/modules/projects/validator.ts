@@ -39,3 +39,60 @@ export const createProjectSchema = z.object({
 });
 
 export const updateProjectSchema = createProjectSchema.partial();
+
+export const projectLocaleContentSchema = z.object({
+	title: z.string().trim().min(1, 'Judul proyek wajib diisi'),
+	summary: z.string().trim().default(''),
+	problem: z.string().trim().default(''),
+	solution: z.array(z.string().trim().min(1)).default([]),
+	features: z
+		.array(
+			z.object({
+				value: z.string().trim().default(''),
+				label: z.string().trim().min(1, 'Label sorotan utama wajib diisi')
+			})
+		)
+		.default([]),
+	kpis: z
+		.array(
+			z.object({
+				value: z.string().trim().default(''),
+				label: z.string().trim().min(1, 'Label KPI wajib diisi')
+			})
+		)
+		.default([])
+});
+
+export const suggestedTechStackSchema = z.object({
+	slug: z
+		.string()
+		.trim()
+		.min(1)
+		.regex(/^[a-z0-9-]+$/, 'Slug tech stack hanya boleh huruf kecil, angka, dan strip'),
+	name: z.string().trim().min(1),
+	role: z.string().trim().default('')
+});
+
+export const importProjectDocumentSchema = z.object({
+	$schema: z.string().optional(),
+	slug: z
+		.string()
+		.trim()
+		.min(1, 'Slug wajib diisi')
+		.regex(/^[a-z0-9-]+$/, 'Slug hanya boleh huruf kecil, angka, dan strip'),
+	category: z.string().trim().default(''),
+	year: z.string().trim().default(`${new Date().getFullYear()}`),
+	sortOrder: z.coerce.number().int().default(0),
+	selected: z.coerce.boolean().default(false),
+	stack: z.array(z.string().trim().min(1)).default([]),
+	suggestedStacks: z.array(suggestedTechStackSchema).default([]),
+	demoUrl: z.string().trim().default(''),
+	githubUrl: z.string().trim().default(''),
+	related: z.array(z.string().trim().min(1)).default([]),
+	thumbnailUrl: z.string().trim().default(''),
+	gallery: z.array(galleryMediaItemSchema).default([]),
+	en: projectLocaleContentSchema,
+	id: projectLocaleContentSchema
+});
+
+export type ImportProjectDocument = z.infer<typeof importProjectDocumentSchema>;

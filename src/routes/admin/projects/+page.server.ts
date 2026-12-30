@@ -1,41 +1,19 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { Lang } from '$lib/db';
-import { projectService, auditLogService, projectCategoryService, techStackService } from '$lib/container';
-import { createProjectSchema } from '$lib/modules/projects';
+import {
+	projectService,
+	auditLogService,
+	projectCategoryService,
+	techStackService
+} from '$lib/container';
+import {
+	createProjectSchema,
+	importProjectDocument,
+	importProjectDocumentSchema,
+	parseValueLabelPairsFromForm
+} from '$lib/modules/projects';
 import { parseGalleryFromFormData } from '$lib/modules/shared';
-
-function parseKpisFromForm(formData: FormData): Array<{ value: string; label: string }> {
-	const kpisJson = formData.get('kpis_json')?.toString();
-	if (kpisJson) {
-		try {
-			const parsedKpis = JSON.parse(kpisJson);
-			if (Array.isArray(parsedKpis)) {
-				return parsedKpis
-					.filter(
-						(kpiItem) =>
-							typeof kpiItem === 'object' &&
-							kpiItem !== null &&
-							(String(kpiItem.value || '').trim().length > 0 ||
-								String(kpiItem.label || '').trim().length > 0)
-					)
-					.map((kpiItem) => ({
-						value: String(kpiItem.value || '').trim(),
-						label: String(kpiItem.label || '').trim()
-					}));
-			}
-		} catch {
-			return [];
-		}
-	}
-
-	const kpisEntries = formData.getAll('kpis');
-	return kpisEntries
-		.flatMap((entry) => entry.toString().split('\n'))
-		.map((line) => line.trim())
-		.filter((line) => line.length > 0)
-		.map((label) => ({ value: '', label }));
-}
 
 export const load: PageServerLoad = async ({ url }) => {
 	const targetLanguageParam = url.searchParams.get('lang') as Lang | null;
@@ -85,16 +63,13 @@ export const actions: Actions = {
 			.map((line) => line.trim())
 			.filter((line) => line.length > 0);
 
-		const featuresEntries = formData.getAll('features');
-		const rawFeatures = featuresEntries
-			.flatMap((entry) => entry.toString().split('\n'))
-			.map((line) => line.trim())
-			.filter((line) => line.length > 0)
-			.map((label) => ({ value: '', label }));
+		const rawFeatures = parseValueLabelPairsFromForm(formData, 'features');
+		const rawKpis = parseValueLabelPairsFromForm(formData, 'kpis');
 
-		const rawKpis = parseKpisFromForm(formData);
-
-		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawStack = formData
+			.getAll('stack')
+			.map((item) => item.toString())
+			.filter((item) => item.length > 0);
 		const rawGallery = parseGalleryFromFormData(formData);
 
 		const rawInput = {
@@ -196,7 +171,11 @@ export const actions: Actions = {
 				entityId: alternateProject.id,
 				lang: alternateProject.lang,
 				actorId,
-				payload: { title: alternateProject.title, slug: alternateProject.slug, isAlternateDraft: true }
+				payload: {
+					title: alternateProject.title,
+					slug: alternateProject.slug,
+					isAlternateDraft: true
+				}
 			});
 
 			return {
@@ -235,16 +214,13 @@ export const actions: Actions = {
 			.map((line) => line.trim())
 			.filter((line) => line.length > 0);
 
-		const featuresEntries = formData.getAll('features');
-		const rawFeatures = featuresEntries
-			.flatMap((entry) => entry.toString().split('\n'))
-			.map((line) => line.trim())
-			.filter((line) => line.length > 0)
-			.map((label) => ({ value: '', label }));
+		const rawFeatures = parseValueLabelPairsFromForm(formData, 'features');
+		const rawKpis = parseValueLabelPairsFromForm(formData, 'kpis');
 
-		const rawKpis = parseKpisFromForm(formData);
-
-		const rawStack = formData.getAll('stack').map((item) => item.toString()).filter((item) => item.length > 0);
+		const rawStack = formData
+			.getAll('stack')
+			.map((item) => item.toString())
+			.filter((item) => item.length > 0);
 		const rawGallery = parseGalleryFromFormData(formData);
 
 		if (!title.trim() || !slug.trim()) {
@@ -289,6 +265,71 @@ export const actions: Actions = {
 		} catch (errorInstance: unknown) {
 			const readableErrorMessage =
 				errorInstance instanceof Error ? errorInstance.message : 'Gagal memperbarui proyek.';
+			return fail(400, { errorMessage: readableErrorMessage });
+		}
+	},
+
+	importJson: async ({ request }) => {
+		const formData = await request.formData();
+		const rawJsonText = formData.get('documentJson')?.toString().trim() ?? '';
+		if (!rawJsonText) {
+			return fail(400, { errorMessage: 'Dokumen JSON tidak boleh kosong.' });
+		}
+
+		let parsedJson: unknown;
+		try {
+			parsedJson = JSON.parse(rawJsonText);
+		} catch {
+			return fail(400, {
+				errorMessage: 'Format JSON tidak valid. Periksa tanda kurung atau koma.'
+			});
+		}
+
+		const validationResult = importProjectDocumentSchema.safeParse(parsedJson);
+		if (!validationResult.success) {
+			const issue = validationResult.error.issues[0];
+			const pathLabel = issue?.path.length ? `${issue.path.join('.')}: ` : '';
+			return fail(400, {
+				errorMessage: `Validasi dokumen JSON gagal (${pathLabel}${issue?.message ?? 'format tidak sesuai'}).`
+			});
+		}
+
+		const conflictMode = formData.get('conflictMode')?.toString() === 'upsert' ? 'upsert' : 'fail';
+		const preserveMedia = formData.get('preserveMedia') === 'true';
+		const autoRegisterMasterData = formData.get('autoRegisterMasterData') === 'true';
+
+		try {
+			const result = await importProjectDocument(
+				{
+					projectService,
+					techStackService,
+					projectCategoryService,
+					auditLogService
+				},
+				validationResult.data,
+				{
+					conflictMode,
+					preserveMedia,
+					autoRegisterMasterData,
+					actorId: 'admin'
+				}
+			);
+
+			const extras: string[] = [];
+			if (result.registeredStacks.length > 0) {
+				extras.push(`${result.registeredStacks.length} tech stack baru didaftarkan`);
+			}
+			if (result.registeredCategory) {
+				extras.push(`kategori "${result.registeredCategory}" didaftarkan`);
+			}
+			const extraInfo = extras.length > 0 ? ` (${extras.join(', ')})` : '';
+
+			return {
+				successMessage: `Dokumen JSON "/${result.en.slug}" berhasil diterapkan untuk EN & ID${extraInfo}.`
+			};
+		} catch (errorInstance: unknown) {
+			const readableErrorMessage =
+				errorInstance instanceof Error ? errorInstance.message : 'Gagal mengimpor dokumen JSON.';
 			return fail(400, { errorMessage: readableErrorMessage });
 		}
 	},
